@@ -35,12 +35,13 @@ def check_real_night():
             wrong = {i: shown[i]["why"] for i, m in asks.items() if m not in shown[i]["why"]}
             assert not wrong, f"the question of ph ls is not in the row: {wrong}"
             assert "works-1" in there and shown["works"]["state"] == "running", "works runs in ph and not on the screen"
-            assert "3 run" in head_of(lines), f"three pieces run in ph, and the first row says {head_of(lines)}"
+            assert "proves-1-check" in there and shown["proves"]["state"] == "checking", "the check of proves runs in ph and not on the screen"
+            assert "4 run" in head_of(lines), f"four pieces run in ph, and the first row says {head_of(lines)}"
             assert "ask-1" in shown["next"]["why"], f"next does not say that it waits for ask-1: {shown['next']['why']!r}"
             assert "bad" in shown["out"]["why"], f"out does not say that bad has failed: {shown['out']['why']!r}"
-            for i in ("ask-1", "ask-2", "works"):
+            for i in ("ask-1", "ask-2", "works", "proves"):
                 let(w, i)
-            reach(w, {"ask-1": "passed", "next": "passed", "ask-2": "passed", "works": "passed"})
+            reach(w, {"ask-1": "passed", "next": "passed", "ask-2": "passed", "works": "passed", "proves": "passed"})
             s.agrees("the end of the night", extra=lambda l, st: [] if "0 run" in head_of(l) else ["something runs"])
 
 
@@ -49,7 +50,7 @@ def check_groups_and_order():
     with World() as w:
         quiet_list(w)
         with Screen(w) as s:
-            lines = s.agrees()
+            lines = s.agrees(extra=lambda l, st: [f"{chosen(l)} is selected at the start and not the first"] * (chosen(l) != QUIET[0]))
             assert [r["id"] for r in rows_of(lines)] == QUIET, f"the order is {[r['id'] for r in rows_of(lines)]} and not {QUIET}"
             right(judge_frame(lines, 100, 40))
 
@@ -115,6 +116,8 @@ def check_scroll():
             def seen(id):
                 return lambda l, st: [f"{chosen(l)} is selected and not {id}"] * (chosen(l) != id) + judge_frame(l, 100, 16)
             s.go(want[0])
+            s.key("k")
+            s.agrees("it stops at the first", whole=False, extra=seen(want[0]))
             at = 0
             for step in [1] * 14 + [-1] * 3:
                 at += step

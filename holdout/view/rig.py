@@ -299,14 +299,15 @@ def let(w, id):
 
 
 NIGHT = {"prop": "proposed", "good": "passed", "bad": "failed", "works": "running", "ask-1": "asking", "next": "waiting",
-         "ask-2": "asking", "out": "left-out"}
+         "ask-2": "asking", "out": "left-out", "proves": "checking"}
 
 
 def night(w, one="which colour?", two="may I go on?"):
     """A real night with a stand-in of each kind, until each is in its state of NIGHT. Then only let() lets them go on."""
     w.add(w.piece("prop", agent=None), w.piece("good", agent=None),
           w.piece("bad", agent=None, check="echo saw 4 and not 3; mark bad; exit 1"), w.piece("works"), w.piece("ask-1"),
-          w.piece("next", agent=None, after=["ask-1"]), w.piece("ask-2"), w.piece("out", agent=None, after=["bad"]))
+          w.piece("next", agent=None, after=["ask-1"]), w.piece("ask-2"), w.piece("out", agent=None, after=["bad"]),
+          w.piece("proves", check="until [ -f go ]; do /bin/sleep 0.3; done; mark proves"))
     behave(w, "works")
     behave(w, "ask-1", one)
     behave(w, "ask-2", two, "permission")
