@@ -11,6 +11,7 @@ STATES = {"running": ("◐◓◑◒", BLUE), "checking": ("◐◓◑◒", BLUE),
           "waiting": ("○", GREY), "proposed": ("○", GREY), "left-out": ("·", (108, 108, 108))}
 WORDS = {(230, 230, 230), (176, 176, 186), (150, 150, 150), (112, 112, 120)}
 NEON, DEEP, CHOSEN = (184, 44, 255), (55, 13, 77), (50, 34, 77)
+LONG = "--since", "300000h"  # the planted runs are of 2001
 # Joined emoji, a heart with a variation selector, a skin tone, text that turns around or cannot be seen, and what a terminal acts on.
 HOSTILE = "\x1b[31mred\x1b]0;t\x07 \r\x9b2J \u202eback \u200b \U0001f468\u200d\U0001f469 ❤\ufe0f \U0001f44d\U0001f3fd e\u0301 漢字 end"
 
@@ -62,3 +63,41 @@ def check_brief_rows():
         first = rows.index("  brief    | fix it")
         assert rows[first + 1:first + 7] == ["           | " + l for l in ("  check    true", "", "b", r"  folder   /\r| x", "")] + ["  check    false"], rows
         assert rows.count("a") == 1 and "b" not in rows and "  check    true" not in rows, rows
+
+
+def check_plain_output():
+    """Intent 9. Source: own rule. No escape in a pipe, with NO_COLOR, with TERM=dumb and with --json, and what a piece says cannot send one or turn the text around."""
+    here = bench.place()
+    night(here)
+    plain = do(here, "status"), do(here, "report", *LONG), do(here, "status", "--json"), do(here, "report", *LONG, "--json")
+    assert plain[0].splitlines()[0] == "conductor, go, 1 run, 1 left, no engine, low", plain[0]
+    for more in {"NO_COLOR": "1"}, {"TERM": "dumb"}:
+        for args in ("status",), ("report", *LONG), ("status", "--json"), ("report", *LONG, "--json"):
+            t = bench.at_terminal(here, "", *args, **more)
+            assert t.returncode == 0 and "\x1b" not in t.stdout, t
+            assert args != ("status",) or plain[0] in t.stdout, t
+    for text in plain[:2]:
+        assert not re.search("[\x00-\x09\x0b-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\ufe0f\U0001f3fd]", text), text
+        assert r"exit \x1b[31mred\x1b]0;t\x07 \r\x9b2J \u202eback \u200b" in text and "漢字 end" in text, text
+    # An empty NO_COLOR is not one, says no-color.org.
+    assert "\x1b[0" in bench.at_terminal(here, "", "status", NO_COLOR="").stdout
+
+
+def check_colours():
+    """Intent 9. Source: own rule. At a terminal each cell of status and report has exactly a colour of docs/look.md: the mark and word of a state its own, the name neon in a pane of ph and the colour of its place elsewhere."""
+    here = bench.place()
+    night(here)
+    for more in {}, {"PH_PANE": "p1"}:
+        t = at(here, "status", w=300, **more)
+        assert t.rows()[0] == " conductor · go · 1 run · 1 left · no engine · low", t.text()
+        ink = lambda x, y: t.cells[y][x].ink
+        assert {c.ground for c in t.cells[0][:11]} == {DEEP}
+        assert all(ink(x, 0) == NEON if more else is_place(ink(x, 0), x, 0) for x in range(1, 10)), t.cells[0][:11]
+        for id, state in {"done": "passed", "bad": "failed", "runs": "running", "next": "waiting", "new": "proposed", "lost": "left-out"}.items():
+            x, y = t.at(id + " ")
+            sign, colour = STATES[state]
+            assert t.cells[y][0].text in sign and t.cells[y][0].ink == colour and t.look(f"  {state}  ")[0] == (colour, None), (id, t.text())
+        inks = {c.ink for row in t.cells for c in row if c.text.strip() and c.ink not in WORDS and c.ink not in [s[1] for s in STATES.values()]}
+        assert inks == {NEON} if more else all(any(is_place(i, x, 0) for x in range(56)) for i in inks), inks
+    t = at(here, "report", *LONG, w=300)
+    assert [t.cells[t.at(f" {id} ")[1]][0][:2] for id in ("done", "bad", "runs")] == [("●", STATES["passed"][1]), ("✕", STATES["failed"][1]), ("◐", BLUE)], t.text()

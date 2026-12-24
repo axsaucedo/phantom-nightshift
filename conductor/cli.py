@@ -1,7 +1,7 @@
 """The commands. docs/contract.md says what each does."""
 import json, os, re, shlex, sys, time
 
-from conductor import log, look, pieces, rules
+from conductor import log, look, pieces, report, rules
 from conductor.look import visible
 from conductor.pieces import need
 
@@ -13,7 +13,8 @@ conductor approve [ID...]          at a terminal
 conductor set [KEY=VALUE...]       at a terminal; without arguments it prints the settings
 conductor hold                     what runs finishes, nothing more starts
 conductor go                       at a terminal
-conductor status [--json]"""
+conductor status [--json]
+conductor report [--since 12h] [--json]"""
 OPTIONS = {"-c": "folder", "--brief-file": "brief-file", **{"--" + k: k for k in ("agent", "model", "args", "brief", "check", "after", "project", "timeout")}}
 UNITS = {"s": 1, "m": 60, "h": 3600}
 
@@ -185,26 +186,24 @@ def status(args):
     if args:
         print(json.dumps(seen, ensure_ascii=False))
         return
-    engine = seen["engine"]
-    print(f"{engine['mode']}, {'the engine runs' if engine['running'] else 'no engine runs'}, {seen['left']} left{', low' if seen['low'] else ''}")
-    if engine["problem"]:
-        print(visible(engine["problem"]))
-    width = max((len(p["id"]) for p in seen["pieces"]), default=0)
-    for p in seen["pieces"]:
-        print(f"{p['id']:{width}}  {p['state']:8}  {visible(p['why'])}".rstrip())
+    report.status(seen)
+
+
+def report_(args):
+    report.report(args, Wrong)
 
 
 def help_(args):
     print(USAGE)
 
 
-COMMANDS = {"add": add, "rm": rm, "approve": approve, "set": set_, "hold": hold, "go": go, "status": status, "help": help_, "--help": help_, "-h": help_}
+COMMANDS = {"add": add, "rm": rm, "approve": approve, "set": set_, "hold": hold, "go": go, "status": status, "report": report_, "help": help_, "--help": help_, "-h": help_}
 
 
 def main(args):
     name = args[0] if args else "the screen"
     try:
-        if name in ("the screen", "stop", "start", "run", "report"):
+        if name in ("the screen", "stop", "start", "run"):
             raise Wrong(f"{name} is not built yet")
         if name not in COMMANDS:
             raise Wrong(f"there is no command {name!r}: conductor help lists them")
