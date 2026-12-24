@@ -4,7 +4,7 @@ The checks are written against this page and not against the code. When the two 
 
 ## The program
 
-`bin/conductor` is started by its path. It needs Python 3.11 and ph. Its data is in `CONDUCTOR_DIR`, else `~/.conductor`, with mode 0700. It finds ph at `PH_SOCK`, else `~/.ph/ph.sock`, and calls `ph` from the `PATH`. `CONDUCTOR_TICK` is the time between two looks in seconds, else 1. A command that fails exits with 1 and says why in one line on stderr. A wrong use exits with 2.
+`bin/conductor` is started by its path. It needs Python 3.11 and ph. Its data is in `CONDUCTOR_DIR`, else `~/.conductor`, with mode 0700. It finds ph at `PH_SOCK`, else `~/.ph/ph.sock`, and calls `ph` from the `PATH`. `CONDUCTOR_TICK` is the time between two looks in seconds, else 1. Long options also take the form `--check=CMD`, `-c` also `-cDIR`, and options may stand before or after the id. A command that fails exits with 1 and says why in one line on stderr. A wrong use exits with 2.
 
 | Command | What it does | Who |
 |---|---|---|
