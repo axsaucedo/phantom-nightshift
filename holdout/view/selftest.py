@@ -2,7 +2,7 @@
 
 python3 holdout/view/selftest.py. It takes a second and starts nothing.
 """
-import os, sys
+import os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eye import *
@@ -37,7 +37,7 @@ status = dict(engine=engine, left=1, pieces=[dict(id=i, state=s, why=y) for i, s
     ("r", "running", ""), ("c", "checking", ""))])
 GOOD = boxed("conductor · hold · 3 run · 1 left · no engine", "", "▌▲ a asking question: which of the two col…", "", "◐ r running",
              "◓ c checking", "", "○ w waiting on hold", "", "● p passed", w=48)
-GOOD = [r if "▲" not in r else "│▌▲ a asking question: which of the two colours…│"[:47] + "│" for r in GOOD]
+GOOD = [r if "▲" not in r else "│▌▲ a asking question: which of the two colours"[:46] + "…│" for r in GOOD]
 
 both(judge_head, (GOOD, status), (swap(GOOD, "hold ·", "go ·"), status), (swap(GOOD, "3 run", "2 run"), status),
      (swap(GOOD, "1 left", "2 left"), status), (swap(GOOD, " · no engine", ""), status), (swap(GOOD, "conductor", "director"), status),
@@ -45,7 +45,7 @@ both(judge_head, (GOOD, status), (swap(GOOD, "hold ·", "go ·"), status), (swap
 both(judge_head, (swap(GOOD, "no engine", "no engine · paused until 03:10"), status), (GOOD, status), paused="03:10")
 both(judge_rows, (GOOD, status), (swap(GOOD, "▌", " "), status), (swap(GOOD, "│ ○", "│▌○"), status), (swap(GOOD, "▲", "○"), status),
      (swap(GOOD, "r running", "r checking"), status), (swap(GOOD, "on hold", "on fire"), status), (swap(GOOD, "● p passed", ""), status),
-     (swap(GOOD, "on hold", "on…"), status), ([*GOOD[:5], GOOD[8], *GOOD[4:8], *GOOD[9:]], status),
+     (swap(GOOD, "on hold", "on…"), status), (swap(GOOD, "…│", " │"), status), ([*GOOD[:5], GOOD[8], *GOOD[4:8], *GOOD[9:]], status),
      (GOOD[:4] + GOOD[5:], status), (GOOD[:6] + GOOD[2:3] + GOOD[6:], status))
 both(judge_rows, (GOOD[:9], status), (GOOD, dict(status, pieces=status["pieces"][::-1][:4])), ([], status), whole=False)
 both(judge_frame, (GOOD, 48, 12), (GOOD[:-1], 48, 12), (GOOD, 47, 12), (swap(GOOD, "╮", "┐"), 48, 12),
@@ -108,6 +108,18 @@ both(judge_glow, (line, False), ([(y, x, place(x)) for y in (0, 9) for x in rang
 good = paint(GOOD, True)
 both(judge_stream, (see(good),), (see(good + b"\x1b[31m"),), (see(good + b"\x1b[38;5;9m"),), (see(good + b"\x1b]4;1;rgb:00/00/00\x07"),),
      (see(good + b"late"),), (see(good.replace(b"\x1b[?2026h", b"").replace(b"\x1b[?2026l", b"")),), (see(good + b"\x1b[?2026h"),), (see(good + b"\x07"),))
+foot = [*GOOD[:-1], "╰─ j k move ─ Enter open ─ a approve ─ q leave ".ljust(47, "─") + "╯"]
+for ph in (True, False):
+    def footed(keys, lit=None, f=foot):
+        """Paints the bottom line anew, with these words of it as keys."""
+        x, out = 0, [f"\x1b[12;1H"]
+        for word in re.split("( )", f[-1]):
+            c = lit or GLOW if ph else place(11 + x)
+            out.append(rgb(c if word in keys or word and word[0] in "╰─" else (150, 150, 150)) + word)
+            x += len(word)
+        return see(paint(f, ph) + "".join(out).encode())
+    keys = ("j", "k", "Enter", "a", "q")
+    both(judge_keys, (footed(keys), ph), (footed(keys[1:]), ph), (footed(("j", "k", "a", "q")), ph), (footed(()), ph), (see(paint(GOOD, ph)), ph))
 over = b"\x1b[?1049l\x1b[?25h"
 both(judge_left, (see(good + over),), (see(good),), (see(good + b"\x1b[?1049l"),), (see(good + over + b"\x1b[?1000h"),),
      (see(good + over + b"\x1b[>1u"),), (see(good + over + b"\x1b[38;2;1;2;3m"),))

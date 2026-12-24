@@ -69,8 +69,8 @@ def judge_head(lines, status, paused=None):
 
 def judge_why(shown, why, room):
     """room: how many cells are free behind it. Only what has no room is cut."""
-    flat, text = " ".join(why.split()), " ".join(re.sub(r"(…|\.\.\.)$", "", shown).split())
-    if " ".join(shown.split()) == flat or room <= 3 and text and flat.startswith(text):
+    flat, text = " ".join(why.split()), " ".join(shown.removesuffix("…").split())
+    if " ".join(shown.split()) == flat or room <= 3 and shown.endswith("…") and flat.startswith(text):
         return []
     return [f"it shows {shown!r} and not {why!r}"]
 
@@ -313,6 +313,23 @@ def judge_colours(vt, in_ph, screen=True):
         if screen and (r["chosen"] and grounds != {CHOSEN} or not r["chosen"] and CHOSEN in grounds):
             bad.append(f"{r['id']} is {'' if r['chosen'] else 'not '}selected and its ground is {grounds}")
     return bad
+
+
+def judge_keys(vt, in_ph):
+    """The bottom line or the row above it names the keys: their letters glow and what they do does not."""
+    glows, words = [], []
+    for y in (vt.h - 2, vt.h - 1):
+        for x, (c, fg, _) in enumerate(vt.grid[y]):
+            lit = fg == GLOW if in_ph else fg is not None and fg not in TEXT | STATES and turn(fg) is not None
+            c = " " if not c.strip() or c in "╭╮╰╯─│▌" else c
+            glows.append(c if lit else " ")
+            words.append(" " if lit else c)
+    lit = "".join(glows)
+    keys = set(re.findall(r"Enter|⏎|↵", lit)) | set(re.sub(r"Enter|C-c|Escape|Esc", " ", lit)) - {" "}
+    bad = [f"the key {k} does not glow at the bottom: {' '.join(lit.split())!r}" for k in "jkaq" if k not in keys]
+    if not keys & {"Enter", "⏎", "↵"}:
+        bad.append(f"the key Enter does not glow at the bottom: {' '.join(lit.split())!r}")
+    return bad + ["the bottom does not say what the keys do"] * (not re.search(r"[a-z]{3}", "".join(words)))
 
 
 def judge_stream(vt, screen=True):
