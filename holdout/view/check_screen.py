@@ -177,15 +177,16 @@ def check_sizes():
                 assert raw(s.name)["pid"] == pid and not raw(s.name).get("exit"), f"the screen did not live through {cols}x{rows}"
             size(100, 40)
             s.agrees("whole again", extra=fits)
+            size(160, 40)
             ph("new", "--right", s.name, "-n", "beside", "--", "/bin/sleep", "600")
-            until("the split is there", lambda: raw(s.name)["term_w"] < 60)
+            until("the split is there", lambda: 50 < raw(s.name)["term_w"] < 90)
             s.agrees("half of the window", extra=fits)
             before = raw(s.name)["term_w"]
             ph("resize", s.name, "right", "9")
             until("ph moves the line", lambda: raw(s.name)["term_w"] == before + 9)
             s.agrees("after ph resize", extra=fits)
             ph("close", "beside")
-            until("the split is gone", lambda: raw(s.name)["term_w"] > 90)
+            until("the split is gone", lambda: raw(s.name)["term_w"] > 100)
             s.agrees("alone again", extra=fits)
 
 
