@@ -108,4 +108,21 @@ The three numbers are seconds and add up to the whole time. `idle_with_work` is 
 
 ## The screen
 
-It looks as `docs/look.md` says. The first row says the mode, how many run and how much is left. Each piece has a row with its state, id and why, in the order: asks, failed, runs, next, the rest. `j`, `k` and the arrows move. Enter goes to the pane of a piece, or shows its output if it has none. `a` leaves the screen, runs `conductor approve ID` for the piece, and comes back. `q` leaves. The other commands are for the shell. While a piece asks or approved work is low, the pane of the screen is `blocked` in ph with a message that says which, and else it is `none`.
+It looks as `docs/look.md` says and stands in a frame. The first row has the name `conductor`, the mode, `N run` and `N left`, for example `conductor · go · 2 run · 4 left`. `no engine` stands there too when none runs, `paused until 03:10` while a pause is on, and a problem has a row of its own under it.
+
+Each piece has one row: its mark, id, state and why, cut at the edge and never wrapped. The groups come in this order, each in the order of the list: asking, failed, running and checking, waiting, proposed, left-out, passed. One row is selected and has `▌` at its left. The selection stays on its piece when rows move. A list that is longer than the screen scrolls with the selection. It follows a change of the list or of the size of the pane within two looks, and lives through any size, however small.
+
+| Key | What it does |
+|---|---|
+| `j` `k`, down, up | move the selection |
+| Enter | goes to the pane of the piece with `ph focus`. Without a pane it shows the piece in full in place of the list, with the last output of its last attempt, until `q` or Escape |
+| `a` | leaves the screen, runs `conductor approve ID` for the piece, and comes back. Nothing happens on a piece that is not proposed |
+| `q`, `C-c` | leaves. The engine goes on |
+
+The other commands are for the shell. Without a terminal `conductor` prints what `status` prints.
+
+While a piece asks, the pane of the screen is `blocked` in ph, kind `question`, with the message `ID asks: QUESTION`, and `, N more ask` behind it if there are others. While approved work is low it is `blocked` with `N left`. Asking goes before low. Else the pane says `none`. When the screen ends the terminal is as it was before.
+
+## `status` and `report` for a person
+
+`status` has the same first row and a row for each piece in the order of the list. `report` has a row for each run: when it began, how long it took, id, attempt, result, why; and before them one row that says how long work ran, how long nothing ran with work left, and how long the list was empty. At a terminal both have the marks and colours of `docs/look.md`. Into a pipe they have no escape, and the columns stand under each other.
