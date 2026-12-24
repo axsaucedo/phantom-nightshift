@@ -9,7 +9,9 @@ USAGE = """conductor add ID [-c DIR] [--agent NAME --model MODEL --brief TEXT | 
 conductor add FILE.json | -        many pieces, all or none
 conductor rm ID...
 conductor approve [ID...]          at a terminal
+conductor set [KEY=VALUE...]       at a terminal; without arguments it prints the settings
 conductor hold                     what runs finishes, nothing more starts
+conductor go                       at a terminal
 conductor status [--json]"""
 OPTIONS = {"-c": "folder", "--brief-file": "brief-file", **{"--" + k: k for k in ("agent", "model", "args", "brief", "check", "after", "project", "timeout")}}
 UNITS = {"s": 1, "m": 60, "h": 3600}
@@ -142,10 +144,35 @@ def approve(args):
     print(f"approved {', '.join(shown)}")
 
 
+def set_(args):
+    if args:
+        person("set")
+        new = {}
+        for arg in args:
+            key, equals, value = arg.partition("=")
+            if not equals or key in new:
+                raise Wrong(f"set takes KEY=VALUE, each key once, and not {arg!r}")
+            new[key] = int(value) if re.fullmatch("[0-9]{1,9}", value) else value
+        settings = log.change(lambda state: [{"op": "set", "settings": new}])["settings"]
+    else:
+        state, problem = log.read()
+        need(not problem, problem)
+        settings = state["settings"]
+    for key, value in settings.items():
+        print(f"{key}={value}")
+
+
 def hold(args):
     none(args)
     log.change(lambda state: [{"op": "mode", "mode": "hold"}], broken=True)
     print("on hold: what runs finishes, nothing more starts")
+
+
+def go(args):
+    none(args)
+    person("go")
+    log.change(lambda state: [{"op": "mode", "mode": "go"}])
+    print("go")
 
 
 def view():
@@ -184,7 +211,7 @@ def help_(args):
     print(USAGE)
 
 
-COMMANDS = {"add": add, "rm": rm, "approve": approve, "hold": hold, "status": status, "help": help_, "--help": help_, "-h": help_}
+COMMANDS = {"add": add, "rm": rm, "approve": approve, "set": set_, "hold": hold, "go": go, "status": status, "help": help_, "--help": help_, "-h": help_}
 
 
 def main(args):

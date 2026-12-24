@@ -226,3 +226,74 @@ def check_approve_only_what_was_shown():
     r = bench.at_terminal(here, "yes", "approve", meanwhile=meanwhile)
     assert r.returncode == 1 and "b, c" in r.stdout.splitlines()[-1], r
     assert {id: p["approved"] for id, p in rows(here).items()} == {"a": True, "b": False, "d": False}
+
+
+def check_only_a_person():
+    """Intent 4. Source: exit status. approve, set and go refuse without a terminal and inside a piece, and write nothing; hold and reading are for anyone."""
+    here = bench.place()
+    do(here, "add", "a", "--check", "true")
+    do(here, "hold", CONDUCTOR_PIECE="a")
+    real = bench.CONDUCTOR
+    for args in ("approve",), ("approve", "a"), ("set", "all=9"), ("go",):
+        refused(here, *args, stdin="yes\n")
+        refused(here, *args, terminal=True, CONDUCTOR_PIECE="a")
+        refused(here, *args, terminal=True, CONDUCTOR_PIECE="")
+        # At a terminal, but only stdin or only stdout is one.
+        for script in '{ "$0" "$@"; echo $? > code; } | cat; exit $(cat code)', 'echo yes | "$0" "$@"':
+            bench.CONDUCTOR = "/bin/sh"
+            try:
+                refused(here, "-c", script, real, *args, terminal=True)
+            finally:
+                bench.CONDUCTOR = real
+    assert status(here)["engine"]["mode"] == "hold" and do(here, "set").splitlines()[0] == "all=3"
+
+
+def check_settings_and_mode():
+    """Intent 10. Source: own rule. set changes and prints, wrong values are refused, all or none; hold and go change the mode; low work is told."""
+    here = bench.place()
+    defaults = {"all": 3, "project": 1, "tries": 2, "starts": 40, "low": 3, "agents": "off"}
+    assert status(here)["settings"] == defaults and status(here)["engine"] == {"running": False, "pid": None, "mode": "go", "paused_until": None, "problem": ""}
+    r = bench.at_terminal(here, "", "set", "all=5", "agents=on", "starts=0")
+    assert r.returncode == 0 and lines(here)[-1]["settings"] == {"all": 5, "agents": "on", "starts": 0}, r
+    assert do(here, "set").split() == ["all=5", "project=1", "tries=2", "starts=0", "low=3", "agents=on"]
+    for args in ("all=-1",), ("all=x",), ("all=",), ("all=1.5",), ("tries=0",), ("agents=yes",), ("agents=1",), ("colour=red",), ("all=1", "low=x"):
+        refused(here, "set", *args, terminal=True)
+    for args in ("all",), ("all=1", "all=2"):
+        refused(here, "set", *args, terminal=True, code=2)
+    do(here, "add", "-", stdin=json.dumps([{"id": x, "check": "true"} for x in "abcd"]))
+    assert (status(here)["left"], status(here)["low"]) == (0, False)
+    approve(here, "a", "b", "c")
+    assert (status(here)["left"], status(here)["low"]) == (3, False)
+    do(here, "rm", "c")
+    assert (status(here)["left"], status(here)["low"]) == (2, True)
+    do(here, "hold")
+    assert status(here)["engine"]["mode"] == "hold" and "hold" in rows(here)["a"]["why"]
+    assert bench.at_terminal(here, "", "go").returncode == 0
+    assert status(here)["engine"]["mode"] == "go" and "no engine" in rows(here)["a"]["why"]
+    plant(here, {"op": "pause", "until": 4e9})
+    assert status(here)["engine"]["paused_until"] == 4e9 and "paused" in rows(here)["a"]["why"]
+
+
+def check_status_of_a_night():
+    """Intent 9. Source: own rule. From the log of a night, status gives each piece its state, attempt, times and reason; the plain form says the same in columns, and nothing has an escape."""
+    here = bench.place()
+    agent = {"check": "true", "agent": "claude", "model": "m-1", "brief": "x"}
+    do(here, "add", "-", stdin=json.dumps([{"id": "a", "check": "true"}, {"id": "b", **agent}, {"id": "c-long", "check": "true", "after": ["b"]}, {"id": "d", "check": "true", "after": ["c-long"]},
+                                           {"id": "e", **agent}, {"id": "f", "check": "true", "after": ["e"]}, {"id": "g", "check": "true"}]))
+    approve(here, *"abdef", "c-long")
+    hashes = {l["piece"]["id"]: digest(l["piece"]) for l in lines(here) if l["op"] == "add"}
+
+    def ran(id, n, result, why="", t=1e9):
+        return {"op": "start", "id": id, "attempt": n, "hash": hashes[id], "t": t}, {"op": "end", "id": id, "attempt": n, "result": result, "why": why, "t": t + 5}
+    plant(here, *ran("a", 1, "passed"), *ran("b", 1, "failed", "exit 1"), *ran("b", 2, "failed", "exit \x1b[31m2", 2e9), *ran("e", 3, "cut-off"), *ran("e", 4, "failed", "exit 3"))
+    got = rows(here)
+    assert {id: p["state"] for id, p in got.items()} == {"a": "passed", "b": "failed", "c-long": "left-out", "d": "left-out", "e": "waiting", "f": "waiting", "g": "proposed"}, got
+    assert [got["b"][k] for k in ("why", "attempt", "started", "ended", "approved", "pane")] == ["exit \x1b[31m2", 2, 2e9, 2e9 + 5, True, None]
+    assert "agents are off" in got["e"]["why"] and got["f"]["why"] == "waits for e" and got["a"]["why"] == "" and "b" in got["c-long"]["why"].split()
+    plain = do(here, "status")
+    for text in plain, do(here, "status", "--json"), do(here, "set"), do(here, "help"):
+        assert "\x1b" not in text and text.isascii(), text
+    first, *table = plain.splitlines()
+    assert "go" in first and "no engine" in first and "2 left" in first and "low" in first, first
+    assert [tuple(l.split()[:2]) for l in table] == [(id, p["state"]) for id, p in got.items()] and r"exit \x1b[31m2" in table[1]
+    assert len({re.match(r"\S+ +", l).end() for l in table}) == 1, plain
