@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup run
+.PHONY: help setup run test
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -12,3 +12,6 @@ setup: ## check that python3 (3.11 or newer), ph and make are there; installs no
 
 run: ## open the screen
 	@bin/conductor
+
+test: ## run the checks, or some: make test T="order bench"
+	@python3 tests/run.py $(T)
