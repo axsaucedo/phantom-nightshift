@@ -8,32 +8,22 @@ SEED = int(os.environ.get("HOLDOUT_SEED") or time.time())
 
 
 def judge(lines):
-    """The rule once more, from the contract. Gives what must run, what may run, and all ids.
-
-    An approval counts after the last add of its id and with exactly its hash. If one with another hash comes after a
-    good one, the contract does not say which counts: such a piece may run but need not.
-    """
-    pieces, good, spoilt = {}, set(), set()
+    """The rule once more, from the contract: the ids that run and all ids, or None if the list is broken."""
+    pieces, good = {}, set()
     for o in map(json.loads, lines):
         if o["op"] == "add":
-            id = o["piece"]["id"]
-            pieces[id] = o["piece"]
-            good.discard(id)
-            spoilt.discard(id)
+            pieces[o["piece"]["id"]] = o["piece"]
+            good.discard(o["piece"]["id"])
         elif o["op"] == "approve":
             for id, h in o["pieces"].items():
-                if h == digest(pieces[id]):
-                    good.add(id)
-                    spoilt.discard(id)
-                else:
-                    spoilt.add(id)
-    must, may = set(), set()
+                if id not in pieces or h != digest(pieces[id]):
+                    return None
+                good.add(id)
+    runs = set()
     for id, p in pieces.items():  # what it waits for stands above it
-        if id in good and set(p["after"]) <= may:
-            may.add(id)
-        if id in good - spoilt and set(p["after"]) <= must:
-            must.add(id)
-    return must, may, set(pieces)
+        if id in good and set(p["after"]) <= runs:
+            runs.add(id)
+    return runs, set(pieces)
 
 
 def one_list(r, n):
@@ -49,45 +39,40 @@ def one_list(r, n):
         w.add(*again)
         w.approve(*(p["id"] for p in again[::2]))
         w.add(w.piece("last", agent=None))  # it stands after all the others and always runs
-        # In the log: fields are edited, approvals move, are doubled, lose a hash or get the one of another piece.
-        lines = w.lines()
-        for _ in range(r.randint(1, 5)):
-            at = r.randrange(n, len(lines))  # an approval before the add of its id is another check's business
-            if r.random() < 0.4:
-                at = r.randrange(n)
-            o = json.loads(lines[at])
-            if o["op"] == "add":
-                o["piece"].update(r.choice([{"timeout": 77}, {"project": "z"}, {"filler": True}, {"check": o["piece"]["check"] + " "}]))
-            elif o["op"] == "approve":
-                kind, id = r.choice(["swap", "drop", "double", "end"]), r.choice([*o["pieces"], names[0]])
-                if kind == "swap":
-                    o["pieces"][id] = digest(first[0])
-                elif kind == "drop":
-                    o["pieces"].pop(id, None)
-                elif kind == "double":
-                    lines.append(lines[at])
+        w.approve("last")
+        whole = w.lines()
+        w.write(b"")
+        w.engine()
+        # In the log: a field, a hash or the place of an approval is edited. A second reading says what that means.
+        broken = 0
+        for _ in range(4):
+            lines, kind = list(whole), r.choice(["field", "swap", "early"])
+            adds, oks = ([i for i, l in enumerate(lines) if json.loads(l)["op"] == op] for op in ("add", "approve"))
+            if kind == "early":
+                lines.insert(r.randrange(n), lines.pop(r.choice(oks)))
+            else:
+                at = r.choice(adds if kind == "field" else oks)
+                o = json.loads(lines[at])
+                if kind == "field":
+                    o["piece"].update(r.choice([{"timeout": 77}, {"project": "z"}, {"filler": True}, {"check": o["piece"]["check"] + " "}]))
                 else:
-                    lines.append(lines.pop(at))
-                    continue
-            lines[at] = json.dumps(o).encode() + b"\n"
-        lines.append(line("approve", pieces={"last": digest(w.pieces()["last"])}))
-        must, may, all = judge([l for l in lines if json.loads(l)["op"] in ("add", "approve")])
-        if "last" not in must:  # its own add was edited; approve it as it now stands
-            now = [json.loads(l)["piece"] for l in lines if json.loads(l)["op"] == "add"]
-            lines[-1] = line("approve", pieces={"last": digest([p for p in now if p["id"] == "last"][-1])})
-            must, may, all = judge([l for l in lines if json.loads(l)["op"] in ("add", "approve")])
-        w.write(b"".join(lines))
-        w.engine().only(*sorted(must), may=may)
-        return len(must), len(all - may)
+                    o["pieces"][r.choice(list(o["pieces"]))] = digest(first[0]) + r.choice(["", "0"])
+                lines[at] = json.dumps(o).encode() + b"\n"
+            if judge(lines) is None:
+                w.nothing_with(f"{kind} edited", b"".join(lines))
+                broken += 1
+        runs, all = judge(whole)
+        w.replace(b"".join(whole))
+        w.only(*sorted(runs))
+        return len(runs), len(all - runs), broken
 
 
 def check_random_lists():
     """Intent 4. Source: own rule. On random lists with random edits exactly what a second reading of the rule allows runs."""
-    r, ran, stayed = random.Random(SEED), 0, 0
-    for n in range(4):
+    r, sums = random.Random(SEED), [0, 0, 0]
+    for n in range(3):
         try:
-            a, b = one_list(r, 12)
+            sums = [a + b for a, b in zip(sums, one_list(r, 12))]
         except Exception as e:
             raise type(e)(f"HOLDOUT_SEED={SEED}, list {n}: {e}")
-        ran, stayed = ran + a, stayed + b
-    assert stayed >= 6 and ran >= 6, f"HOLDOUT_SEED={SEED}: the lists were too easy, {ran} ran and {stayed} did not"
+    assert min(sums) >= 5, f"HOLDOUT_SEED={SEED}: the lists were too easy: ran, did not, broken edits: {sums}"

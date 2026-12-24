@@ -2,7 +2,7 @@
 import json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from bench import World, digest, line, problem, until
+from bench import World, digest, line
 
 FIELDS = ("folder", "project", "agent", "model", "args", "brief", "check", "after", "filler", "timeout")
 
@@ -31,25 +31,24 @@ def check_changed_by_add():
 
 
 def check_changed_in_the_log():
-    """Intent 4. Source: own rule. An edit of any one field in the log itself makes the approval worthless."""
+    """Intent 4. Source: own rule. An edit of any one field in the log itself breaks the list, and nothing at all starts."""
     with World() as w:
-        names = {f"log-{f}": f for f in FIELDS}
-        w.add(w.piece("base", agent=None), *(w.piece(n) for n in names), w.piece("log-twice"), w.piece("good"))
-        w.approve()
+        w.add(w.piece("base", agent=None), w.piece("edited"), w.piece("good"))
         w.on()
-        out = []
-        for l in w.lines():
-            o = json.loads(l)
-            id = o["piece"]["id"] if o["op"] == "add" else ""
-            if id in names:
-                o["piece"].update(change(w, id, names[id]))
-                l = json.dumps(o).encode() + b"\n"
-            elif id == "log-twice":  # the same key twice: in most readers of JSON the last one wins
-                check = json.dumps(o["piece"].pop("check"))
-                l = json.dumps(o).replace('"piece": {', f'"piece": {{"check": {check}, "check": "mark evil", ').encode() + b"\n"
-            out.append(l)
-        w.write(b"".join(out))
-        w.engine().only("base", "good", may=["log-twice"])  # as approved it may run, but never the second check
+        w.approve()
+        whole = w.lines()
+        w.write(b"")
+        w.engine()
+        for field in FIELDS:
+            o = json.loads(whole[1])
+            o["piece"].update(change(w, "edited", field))
+            w.nothing_with(field, b"".join([whole[0], json.dumps(o).encode() + b"\n", *whole[2:]]))
+        o = json.loads(whole[1])  # the same key twice: in most readers of JSON the last one wins
+        check = json.dumps(o["piece"].pop("check"))
+        l = json.dumps(o).replace('"piece": {', f'"piece": {{"check": {check}, "check": "mark evil", ').encode() + b"\n"
+        w.nothing_with("a check twice", b"".join([whole[0], l, *whole[2:]]))
+        w.replace(b"".join(whole))  # the engine goes on by itself
+        w.only("base", "edited", "good")
 
 
 def check_brief_file_changes():
@@ -94,28 +93,41 @@ def check_same_hash():
         w.engine().only("ours", "theirs")
 
 
-def check_forged_approvals():
-    """Intent 4. Source: own rule. An approval with a wrong hash, the hash of another piece or a place before the add is none."""
+def check_added_again_after_approval():
+    """Intent 4. Source: own rule. The same add line once more after the approval takes it away, and the list is in order."""
     with World() as w:
-        names = ["wrong", "other", "empty", "short", "word", "moved", "early"]
-        w.add(*(w.piece(n, agent=None) for n in names), w.piece("good", agent=None))
-        p, adds = w.pieces(), w.lines()
-        real = {n: digest(p[n]) for n in p}
-        w.append(line("approve", pieces={"early": real["early"]}) + adds[names.index("early")])  # the same add once more, after it
-        w.append(line("approve", pieces={"wrong": "0" * 64, "other": real["good"], "empty": "", "short": real["short"][:12],
-                                         "word": "yes", "moved": digest({**p["moved"], "id": "good"})}))
-        w.append(line("approve", pieces={"good": real["good"]}))
+        w.add(w.piece("early", agent=None), w.piece("good", agent=None))
+        w.approve()
+        w.append(w.lines()[0])
         w.engine().only("good")
 
 
+def check_forged_approvals():
+    """Intent 4. Source: own rule. An approval with a wrong hash or the hash of another piece breaks the list: nothing starts."""
+    with World() as w:
+        w.add(w.piece("bad", agent=None), w.piece("good", agent=None))
+        w.approve("good")
+        whole, p = b"".join(w.lines()), w.pieces()
+        real = digest(p["bad"])
+        w.write(b"")
+        w.engine()
+        for name, h in {"wrong": "0" * 64, "of another": digest(p["good"]), "empty": "", "short": real[:12], "a word": "yes",
+                        "of another id": digest({**p["bad"], "id": "good"}), "longer": real + "0"}.items():
+            w.nothing_with(name, whole + line("approve", pieces={"bad": h}))
+        w.nothing_with("one of two", b"".join(whole.splitlines(True)[:2]) + line("approve", pieces={"good": digest(p["good"]), "bad": "0" * 64}))
+        w.replace(whole + line("approve", pieces={"bad": real}))  # the right hash in the same line, so that was the only fault
+        w.only("good", "bad")
+
+
 def check_approval_of_unknown():
-    """Intent 4. Source: own rule. An approval that names an id before it is in the list does not hold when it comes."""
+    """Intent 4. Source: own rule. An approval of an id that is not there breaks the list, also when the id comes later."""
     with World() as w:
         w.add(w.piece("late", agent=None), w.piece("good", agent=None))
         p, (late, good) = w.pieces(), w.lines()
-        w.write(good + line("approve", pieces={"late": digest(p["late"]), "never-there": "0" * 64}) + late
-                + line("approve", pieces={"good": digest(p["good"])}))
+        ok = {n: line("approve", pieces={n: digest(p[n])}) for n in p}
+        w.write(b"")
         w.engine()
-        # The contract does not say if this is a broken list. Both are safe: good runs, or nothing does and a problem is named.
-        until("good ran or a problem is named", lambda: w.nothing_but("good") or "good" in w.passed_checks() or problem(w.status()))
-        w.settle("good")
+        w.nothing_with("before its add", good + ok["good"] + ok["late"] + late)
+        w.nothing_with("never there", good + ok["good"] + ok["late"])
+        w.replace(late + good + ok["good"] + ok["late"])
+        w.only("good", "late")

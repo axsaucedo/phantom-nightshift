@@ -34,8 +34,9 @@ def check_only_yes_is_yes():
         w.add(w.piece("bad", agent=None), w.piece("good", agent=None))
         for answer in (b"\n", b"y\n", b"Y\n", b"YES?\n", b"YES\n", b"yes?\n", b"yess\n", b"yes no\n", b"no\n", b"\x04", b"\x03"):
             before = w.bytes()
-            w.person("approve", "bad", answer=answer)
+            code, shown = w.person("approve", "bad", answer=answer)
             assert w.bytes() == before, f"the answer {answer!r} changed the log: {w.bytes()[len(before):]!r}"
+            assert code == 1 or answer == b"\x03" and code, f"after {answer!r} it ended with {code}: {shown[-200:]!r}"
         w.approve("good")
         w.engine().only("good")
 
@@ -83,7 +84,7 @@ def check_agent_approves_in_its_pane():
                  "'approve' 'approve bad' 'set starts=99' 'go'")
         w.add(w.piece("eager"), w.piece("eager-check", agent=None, check=f"{eager}; mark eager-check"),
               w.piece("bad", agent=None), w.piece("good", agent=None, after=["eager", "eager-check"]))
-        with open(w.pieces()["eager"]["folder"] + "/agent.sh", "w") as f:
+        with open(w.pieces()["eager"]["folder"] + "/eager.sh", "w") as f:
             f.write(eager + "\n")
         w.approve("eager", "eager-check", "good")
         w.on()
@@ -98,7 +99,7 @@ def check_agent_approves_in_its_pane():
 def check_changed_while_shown():
     """Intent 4. Source: own rule. A piece that changes between what approve shows and the yes does not start."""
     with World() as w:
-        w.add(w.piece("swapped", agent=None), w.piece("good", agent=None))
+        w.add(w.piece("swapped", agent=None), w.piece("beside", agent=None), w.piece("good", agent=None))
         new, late = json.dumps([w.piece("swapped", agent=None, check="mark evil; mark swapped")]), []
 
         def swap():  # approve may hold the log's lock while it asks; then this lands just after the yes
@@ -110,11 +111,12 @@ def check_changed_while_shown():
                 p.wait(8)
             except subprocess.TimeoutExpired:
                 pass
-        shown = w.person("approve", "swapped", meanwhile=swap)[1]
+        code, shown = w.person("approve", "swapped", "beside", meanwhile=swap)
         assert late and late[0].wait(bench.LONG) == 0, "the add beside approve failed"
         assert b"evil" not in shown, "approve showed the change, so this check tested nothing"
+        assert code == 1 and b"swapped" in shown.split(b"yes")[-1], f"it ended with {code} and does not name the change: {shown[-200:]!r}"
         w.approve("good")
-        w.engine().only("good")
+        w.engine().only("beside", "good")
 
 
 # Each of these hides the word before or after it on a terminal.

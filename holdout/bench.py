@@ -34,8 +34,8 @@ f=$(/usr/bin/mktemp ROOT/tmp/r.XXXXXXXX)
 printf '%s\\0' "${0##*/}" "$PWD" "$@" > "$f"
 /bin/mv "$f" ROOT/ran/
 """
-# An agent does what agent.sh in its folder says. The short sleep lets the process list see it.
-AGENT = RECORD + "[ -f agent.sh ] && /bin/sh ./agent.sh\n/bin/sleep 0.3\nexit 0\n"
+# An agent does what ID.sh in its folder says; ID is the first word of its brief. The short sleep lets the process list see it.
+AGENT = RECORD + 'for b; do :; done\nid=${b%% *}\n[ -f "$id.sh" ] && . "./$id.sh"\n/bin/sleep 0.3\nexit 0\n'
 
 
 def script(path, text):
@@ -265,6 +265,13 @@ class World:
             f.write(data)
         os.chmod(self.log, 0o600)
 
+    def replace(self, data):
+        """As an editor does it: a new file in place of the old one."""
+        with open(self.log + ".new", "wb") as f:
+            f.write(data)
+        os.chmod(self.log + ".new", 0o600)
+        os.rename(self.log + ".new", self.log)
+
     def append(self, data):
         with open(self.log, "ab") as f:
             f.write(data)
@@ -276,6 +283,19 @@ class World:
     def pieces(self):
         """The last add of each id, as the program wrote it."""
         return {o["piece"]["id"]: o["piece"] for o in map(json.loads, self.lines()) if o["op"] == "add"}
+
+    def nothing_with(self, name, log, *ids):
+        """Under a running engine this log is a broken list: a problem is named and nothing starts.
+
+        The empty list before it takes the problem of the last case away.
+        """
+        self.replace(b"")
+        until("an empty list is no problem", lambda: not problem(self.status()))
+        self.replace(log)
+        try:
+            self.looks(problem, *ids, looks=2)  # there are many of these
+        except Exception as e:
+            raise type(e)(f"{name}: {e}")
 
     # the engine
 
@@ -341,14 +361,14 @@ class World:
             raise TimeoutError(f"{e}; ran: {sorted(self.ids())}; status: {json.dumps(self.status())[:1500]}")
         self.settle(*ids, *may)
 
-    def settle(self, *ids):
-        for _ in range(4):
+    def settle(self, *ids, looks=4):
+        for _ in range(looks):
             time.sleep(2 * TICK)
             self.nothing_but(*ids)
         stray = [p for p in panes() if (m := re.match(r"(.+?)-\d+(-check.*)?$", p)) and m[1] not in ids]
         assert not stray, f"panes of pieces that may not start: {stray}"
 
-    def looks(self, sign=lambda s: True, *ids):
+    def looks(self, sign=lambda s: True, *ids, looks=4):
         """For 'nothing starts': the engine says that it runs and gives the sign, and then nothing runs for some ticks."""
         def look():
             self.nothing_but(*ids)
@@ -358,4 +378,4 @@ class World:
             until("the engine runs and gives the sign that it looked", look)
         except TimeoutError as e:
             raise TimeoutError(f"{e}; engine: {self.said()}; status: {json.dumps(self.status())[:800]}")
-        self.settle(*ids)
+        self.settle(*ids, looks=looks)
