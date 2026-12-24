@@ -33,8 +33,11 @@ def check_start_from_a_pipe():
     with Night() as w:
         w.ready(w.job("one"), all=1)
         w.started = True
-        r = subprocess.run(["/bin/sh", "-c", '"$0" start 2>&1 | /bin/cat', bench.BIN], env=bench.env(CONDUCTOR_DIR=w.data), cwd=w.dir,
-                           stdin=subprocess.PIPE, capture_output=True, timeout=30)
+        try:
+            r = subprocess.run(["/bin/sh", "-c", '"$0" start 2>&1 | /bin/cat', bench.BIN], env=bench.env(CONDUCTOR_DIR=w.data), cwd=w.dir,
+                               stdin=subprocess.PIPE, capture_output=True, timeout=30)
+        except subprocess.TimeoutExpired:
+            raise AssertionError("start in a pipe did not come back in 30 s: something keeps the pipe open")
         assert r.returncode == 0 and w.pid() in table(), f"no engine after start in a pipe: {r.stdout!r}"
         w.came_to(one=("passed", "check"))
 

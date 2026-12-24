@@ -6,6 +6,9 @@ It shows that each check can pass and can say no. It trusts every approval and e
 import fcntl, json, os, re, signal, subprocess, sys, time
 
 FAULT = os.environ.get("PLANTED", "none")
+assert FAULT in """none onetry goeson wrapsagain background polite idle noask noid nowhy trustdone nosecondcheck noisy stopcounts nopause
+fillerfirst nolimits samefolder slowstop twoengines forgets keepspipe cutforever noerror notime takesname limitpass brokenkills nohold
+samenumber endsall""".split(), FAULT
 f = FAULT.__eq__
 DIR = os.environ.get("CONDUCTOR_DIR", "")  # a pane has ph's environment and so has none
 LOG, RUNS = DIR + "/log.jsonl", DIR + "/runs"
@@ -19,7 +22,7 @@ def held(path):
     try:
         with open(path) as l:
             fcntl.flock(l, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except FileNotFoundError:
+    except (FileNotFoundError, NotADirectoryError):
         return False
     except BlockingIOError:
         return True
@@ -86,7 +89,7 @@ def state(s, i):
         return "asking" if os.path.exists(d + "/ask") else "checking" if os.path.isdir(d + "/check") else "running"
     if results and results[-1] == "passed":
         return "passed"
-    if results.count("failed") >= (s["set"]["tries"] if p["agent"] and not f("onetry") else 1) or results.count("cut-off") >= 4:
+    if results.count("failed") >= (s["set"]["tries"] if p["agent"] and not f("onetry") else 1) or results.count("cut-off") >= (4 if not f("cutforever") else 99):
         return "failed"
     if any(state(s, a) in ("failed", "left-out") for a in p["after"]) and not f("goeson"):
         return "left-out"
@@ -149,7 +152,7 @@ def job(s, panes, i, d, pane, argv):
         shown = panes.get(pane, {"state": "", "message": ""})
         now, state = time.time(), shown["state"]
         m["worked"] |= state in ("working", "blocked")
-        m["done"] = (m["done"] or now) if state in ("done", "error") or state == "idle" and m["worked"] and not f("idle") else 0
+        m["done"] = (m["done"] or now) if state in ("done", "" if f("noerror") else "error") or state == "idle" and m["worked"] and not f("idle") else 0
         ask = os.path.dirname(d) + "/ask"
         if state == "blocked" and not f("noask"):
             m["asked"] += now - m["last"]
@@ -158,8 +161,11 @@ def job(s, panes, i, d, pane, argv):
             os.remove(ask)
         m["last"], began = now, os.path.exists(d + "/started") and os.stat(d + "/started").st_mtime
         over = os.path.basename(d) == "agent" and (m["done"] and now - m["done"] > 2 and "done" or state == "blocked" and LIMIT.search(shown["message"]) and "limit")
-        if began and now - began - m["asked"] > s["pieces"][i]["timeout"]:
+        if began and not f("notime") and now - began - m["asked"] > s["pieces"][i]["timeout"]:
             over = "time"
+        if over == "limit" and not os.path.exists(d + "/over"):  # at once, before anything else starts beside the question
+            s["until"] = time.time() + 3600
+            append("pause", until=s["until"])
         if over:
             put(d + "/over", over)
         return None
@@ -169,9 +175,11 @@ def job(s, panes, i, d, pane, argv):
         except ProcessLookupError:
             pass
         return "hangup", -9
-    if pane in panes and m["opened"]:
+    if pane in panes and f("takesname") and time.time() - m["opened"] > 5:
+        ph("close", pane)
+    elif pane in panes and m["opened"]:
         return ("taken", 0) if time.time() - m["opened"] > 5 else None
-    if os.path.exists(os.path.dirname(d) + "/stop") or s["mode"] != "go" and "check" not in os.path.basename(d) or s["mode"] == "stop":
+    if os.path.exists(os.path.dirname(d) + "/stop") or s["mode"] != "go" and not f("nohold") and "check" not in os.path.basename(d) or s["mode"] == "stop":
         return "stopped", 0
     m["opened"] = time.time()
     os.makedirs(d, exist_ok=True)
@@ -206,6 +214,8 @@ def drive(s, panes, i, n):
             return "cut-off"
         if r[0] == "hangup" and not f("nosecondcheck"):
             continue
+        if f("limitpass") and p["agent"] and LIMIT.search(get(d + "/agent/output")):
+            return "limit"
         if r[0] == "stopped" or r == ("itself", 0):
             return "stopped" if r[0] == "stopped" else "passed"
         if p["agent"] and LIMIT.search(get(d + "/agent/output") + (get(d + "/check/output") if f("noisy") else "")):
@@ -218,6 +228,8 @@ def look():
     s = read()
     r = ph("ls", "--json")
     put(DIR + "/problem", s["problem"] or ("" if r.returncode == 0 else "no answer from ph"))
+    if s["problem"] and f("brokenkills"):
+        subprocess.run(["/usr/bin/pkill", "-9", "-f", os.path.dirname(DIR) + "/f/|" + os.path.dirname(os.path.dirname(DIR)) + "/bin/claude"])
     if r.returncode or s["problem"]:
         return
     panes = {p["pane"]: p for p in json.loads(r.stdout)}
@@ -225,13 +237,13 @@ def look():
     for i in running:
         n = s["tries"][i][-1][0]
         if result := drive(s, panes, i, n):
-            if result == "limit":
+            if result == "limit" and s["until"] < time.time():
                 append("pause", until=time.time() + 3600)
             put(f"{RUNS}/{i}/{n}/ended", "")
             append("end", id=i, attempt=n, result="failed" if f("stopcounts") and result == "stopped" else result, why="")
             return look()
-    if s["mode"] == "go" and s["until"] < time.time() or f("nopause") and s["mode"] == "go":
-        can = [i for i in s["pieces"] if state(s, i) == "waiting" and all(state(s, a) == "passed" for a in s["pieces"][i]["after"])]
+    if (s["mode"] == "go" or f("nohold")) and (s["until"] < time.time() or f("nopause")):
+        can = [i for i in s["pieces"] if state(s, i) == "waiting" and all(state(s, a) in ("passed", "failed" if f("goeson") else "") for a in s["pieces"][i]["after"])]
         for i in sorted(can, key=lambda i: s["pieces"][i]["filler"] and not f("fillerfirst")):
             p = s["pieces"][i]
             quiet = [j for j in running if state(s, j) != "asking"]
@@ -241,8 +253,8 @@ def look():
             mine = [j for j in quiet if s["pieces"][j]["project"] == p["project"]]
             if len(mine) >= s["set"]["project"] + more or any(s["pieces"][j]["folder"] == p["folder"] for j in running) and not f("samefolder"):
                 continue
-            n = max([0, *(a for a, _ in s["tries"][i]), *(map(int, os.listdir(f"{RUNS}/{i}")) if os.path.exists(f"{RUNS}/{i}") else [])]) + 1
-            os.makedirs(f"{RUNS}/{i}/{n}")
+            n = max([0, *(a for a, _ in s["tries"][i]), *(map(int, os.listdir(f"{RUNS}/{i}")) if os.path.exists(f"{RUNS}/{i}") and not f("samenumber") else [])]) + 1
+            os.makedirs(f"{RUNS}/{i}/{n}", exist_ok=True)
             append("start", id=i, attempt=n, hash="")
             return
 
@@ -276,9 +288,12 @@ elif command == "run":
     except BlockingIOError:
         sys.exit("an engine runs")
     signal.signal(signal.SIGINT, signal.SIG_DFL)
+    if f("endsall"):  # takes what runs with it
+        signal.signal(signal.SIGTERM, lambda *_: (stop(), sys.exit()))
     put(DIR + "/pid", str(os.getpid()))
-    if f("forgets"):  # what ran before is opened anew
-        subprocess.run(["/usr/bin/find", RUNS, "-name", "started", "-delete"])
+    for i, tries in read()["tries"].items() if f("forgets") else ():  # takes what an engine before it had begun for lost
+        if tries and tries[-1][1] is None:
+            append("end", id=i, attempt=tries[-1][0], result="cut-off", why="")
     while True:
         with locked():
             look()
@@ -290,11 +305,12 @@ elif command == "start":
     subprocess.Popen([sys.executable, os.path.abspath(__file__), "run"], stdin=subprocess.DEVNULL, stdout=keep, stderr=keep, start_new_session=True)
     while not held(DIR + "/engine") and not f("twoengines"):
         time.sleep(0.05)
+    f("twoengines") and time.sleep(1)
 elif command == "stop":
     stop()
 elif command == "status":
     s, pid = read(), int(get(DIR + "/pid") or 0)
-    runs = held(DIR + "/engine")
+    runs = held(DIR + "/engine") or f("twoengines") and subprocess.run(["/bin/kill", "-0", str(pid)], capture_output=True).returncode == 0
     print(json.dumps({"engine": {"running": runs, "pid": pid if runs else None, "mode": s["mode"], "problem": s["problem"] or get(DIR + "/problem"),
                                  "paused_until": s["until"] if s["until"] > time.time() else None},
                       "pieces": [{"id": i, "state": state(s, i), "pane": f"{i}-{s['tries'][i][-1][0]}" if s["tries"][i] else None,

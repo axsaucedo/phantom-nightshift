@@ -138,7 +138,8 @@ class Night(World):
 
     def agent(self, id, body=None, check="", exit=0, silent=False, **more):
         """A piece with an agent. Without a body it works for a moment, says done and stays, as real ones do."""
-        p = self.piece(id, check=self.check(id, check, exit), **more)
+        # A long time limit, so that an engine that waits for the time in place of the state does not pass.
+        p = self.piece(id, check=self.check(id, check, exit), **{"timeout": 600, **more})
         body = f"/bin/sleep 0.3; job end {id} agent $$; state done; {STAY}" if body is None else body
         with open(f"{p['folder']}/{id}.sh", "w") as f:
             f.write(SAY + ("" if silent else "state working\n") + f"job begin {id} agent $$\n{body}\n")
@@ -169,8 +170,11 @@ class Night(World):
         return {p["id"]: p["state"] for p in self.status()["pieces"]}
 
     def wait(self, what, look, limit=bench.LONG, step=0.1):
+        def alive():
+            assert not self.proc or self.proc.poll() is None, f"the engine ended by itself: {self.said()}"
+            return look()
         try:
-            return until(what, look, limit, step)
+            return until(what, alive, limit, step)
         except TimeoutError as e:
             raise TimeoutError(f"{e}; marks: {[m[:3] for m in self.marks()]}; status: {json.dumps(self.status())[:1500]}")
 
@@ -194,7 +198,16 @@ class Night(World):
                                                           if b'"%s"' % id.encode() in l), step=0.005)
 
     def all_over(self, *ids):
-        self.wait("all is over", lambda: (s := self.states()) and all(s[i] in OVER for i in ids or s), limit=180, step=0.3)
+        """Waits until all is over. A list in which nothing runs and nothing changes for long will not come to its end."""
+        last = [None, 0]
+
+        def look():
+            s = self.states()
+            if s != last[0] or {"running", "asking", "checking"} & set(s.values()):
+                last[:] = s, time.time()
+            assert time.time() - last[1] < 40, f"it stands still: {s}; marks: {[m[:3] for m in self.marks()]}; {self.status()['engine']}"
+            return s and all(s[i] in OVER for i in ids or s)
+        self.wait("all is over", look, limit=120, step=0.3)
 
     def came_to(self, **want):
         """The states, and for each piece the jobs that began, in order. An id has _ in place of - here."""
