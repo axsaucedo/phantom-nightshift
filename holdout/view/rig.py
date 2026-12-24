@@ -1,5 +1,5 @@
 """The hands of the view checks: the screen in a pane of our ph or at a terminal of its own, logs with chosen times, stand-ins."""
-import base64, fcntl, json, os, pty, select, socket, struct, subprocess, sys, termios, threading, time
+import base64, copy, fcntl, json, os, pty, select, socket, struct, subprocess, sys, termios, threading, time
 
 sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__))), os.path.dirname(os.path.abspath(__file__))]
 import bench
@@ -160,8 +160,9 @@ class Tty:
 
     def __init__(self, w, *args, cols=100, rows=40, before=(), **more):
         """before: words in front of the program, such as a shell that starts it."""
-        self.cols, self.rows, self.data = cols, rows, b""
+        self.cols, self.rows, self.data, self.seen, self.fed = cols, rows, b"", Vt(cols, rows), 0
         self.master, self.slave = pty.openpty()
+        os.set_blocking(self.master, False)
         fcntl.ioctl(self.slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
 
         def own_terminal():
@@ -195,11 +196,24 @@ class Tty:
         """Types data and gives the place in the stream where the answer begins."""
         self.read(0)
         at = len(self.data)
-        os.write(self.master, data)
+        end = time.time() + LONG
+        while data:  # the program may wait for us to read before it takes more keys
+            try:
+                data = data[os.write(self.master, data[:20]):]
+            except BlockingIOError:
+                assert time.time() < end, "the program takes no keys"
+            self.read(0.01)
         return at
 
     def vt(self, end=None):
-        return Vt(self.cols, self.rows).feed(self.data[:end])
+        """The picture now, or after the first end bytes. What was read up to the last whole frame is not read again."""
+        if end is not None:
+            return Vt(self.cols, self.rows).feed(self.data[:end])
+        whole = self.data.rfind(b"\x1b[?2026l") + 8
+        if whole > max(self.fed, 7):
+            self.seen.feed(self.data[self.fed:whole])
+            self.fed = whole
+        return copy.deepcopy(self.seen).feed(self.data[self.fed:])
 
     def until(self, what, judge, limit=LONG):
         """Waits until judge(vt) has no complaint, at a moment between two frames."""
