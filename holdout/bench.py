@@ -390,6 +390,7 @@ class World:
         """For 'nothing starts': the engine says that it runs and gives the sign, and then nothing runs for some ticks."""
         def look():
             self.nothing_but(*ids)
+            assert not self.proc or self.proc.poll() is None, f"the engine ended by itself: {self.said()}"
             s = self.status()
             return s["engine"]["running"] and sign(s)
         try:

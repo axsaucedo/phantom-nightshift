@@ -150,34 +150,21 @@ def check_no_log():
             w.only("good")
 
 
-def nothing_or_ended(w):
-    """The engine names a problem and starts nothing, or it refuses to run and says why."""
-    w.engine()
-    end = time.time() + 60
-    while time.time() < end and w.proc.poll() is None and not problem(w.status()):
-        time.sleep(0.2)
-    if w.proc.poll() is None:
-        w.looks(problem)
-    else:
-        assert w.proc.returncode and w.said(), f"the engine ended with {w.proc.returncode} and said {w.said()!r}"
-        w.settle()
-    w.end_engine()
-
-
 def check_log_cannot_be_read():
-    """Intent 4. Source: own rule. A log that is a folder or may not be read starts nothing, and the engine says why."""
+    """Intent 4. Source: own rule. A log that may not be read or is a folder starts nothing; the engine says so and goes on after it."""
     with World() as w:
         w.add(w.piece("good", agent=None))
         w.approve()
         os.chmod(w.log, 0)
-        nothing_or_ended(w)
+        w.engine().looks(problem)
+        w.end_engine()
         os.rename(w.log, w.log + ".away")
         os.mkdir(w.log)
-        nothing_or_ended(w)
+        w.engine().looks(problem)
         os.rmdir(w.log)
         os.rename(w.log + ".away", w.log)
         os.chmod(w.log, 0o600)
-        w.engine().only("good")
+        w.only("good")
 
 
 def check_files_say_it_passed():
