@@ -6,7 +6,7 @@ It is no model for the real one: no wrapper, no tries, no recovery, no motion. P
 import base64, fcntl, hashlib, json, os, re, select, signal, struct, subprocess, sys, termios, time, tty, unicodedata
 
 FAULT = os.environ.get("PLANTED", "none")
-FAULTS = "none palette unsynced restless order loses leaves wrap raw deadkeys noblock sums since focus wide size colour json".split()
+FAULTS = "none asksaway late cutstart kind keys nocolour last long greyless palette unsynced restless order loses leaves wrap raw deadkeys noblock sums since focus wide size colour json".split()
 assert FAULT in FAULTS, FAULT
 f = FAULT.__eq__
 DIR, LOG, TICK = os.environ["CONDUCTOR_DIR"], os.environ["CONDUCTOR_DIR"] + "/log.jsonl", float(os.environ.get("CONDUCTOR_TICK", 1))
@@ -16,6 +16,7 @@ MARKS = dict(running=("◐", (79, 163, 255)), checking=("◐", (79, 163, 255)), 
              failed=("✕", (255, 92, 92)), waiting=("○", (138, 138, 138)), proposed=("○", (138, 138, 138)))
 MARKS["left-out"] = ("·", (108, 108, 108))
 GROUP = ["asking", "failed", "running", "waiting", "proposed", "left-out", "passed"]
+LIVE = ("running", "asking", "checking")
 IN_PH = "PH_PANE" in os.environ
 
 
@@ -66,7 +67,9 @@ def states(s):
         t, why = s["tries"].get(i), ""
         if t and not t["result"]:
             state, d = "running", f"{DIR}/runs/{i}/{t['attempt']}"
-            if os.path.exists(d + "/asks"):
+            if os.path.exists(d + "/check"):
+                state = "checking"
+            elif os.path.exists(d + "/asks"):
                 state, why = "asking", open(d + "/asks").read()
         elif t and (t["result"] == "passed" or t["result"] == "failed" and not (p["agent"] and t["attempt"] < s["settings"]["tries"])):
             state, why = t["result"], t["why"]
@@ -77,8 +80,8 @@ def states(s):
         else:
             waits = [a for a in p["after"] if by.get(a) != "passed"]
             state, why = "waiting", "waits for " + ", ".join(waits) if waits else "on " + s["mode"]
-        by[i], live = state, state in ("running", "asking")
-        out.append(dict(id=i, state=state, why=why, approved=s["ok"].get(i) == digest(p), pane=f"{i}-{t['attempt']}" if live else None,
+        by[i], live = state, state in LIVE
+        out.append(dict(id=i, state=state, why=why, approved=s["ok"].get(i) == digest(p), pane=f"{i}-{t['attempt']}" + "-check" * (state == "checking") if live else None,
                         attempt=t and t["attempt"], started=t and t["start"], ended=t and t["end"], **{k: p[k] for k in KEYS[1:]}))
     return out
 
@@ -94,17 +97,26 @@ def status():
     left = sum(p["state"] == "waiting" for p in ps)
     until = s["until"] if s["until"] and s["until"] > time.time() else None
     return dict(engine=dict(running=bool(pid), pid=pid, mode=s["mode"], paused_until=until, problem=s["problem"]), settings=s["settings"],
-                left=left, low=left < s["settings"]["low"] and any(p["state"] in ("running", "asking", "waiting") for p in ps), pieces=ps)
+                left=left, low=left < s["settings"]["low"] and any(p["state"] in (*LIVE, "waiting") for p in ps), pieces=ps)
 
 
-def append(op, **more):
+def append(op, at=None, **more):
     with open(LOG, "ab") as out:
         fcntl.flock(out, fcntl.LOCK_EX)
-        out.write(json.dumps({"t": time.time(), "op": op, **more}, ensure_ascii=False).encode() + b"\n")
+        out.write(json.dumps({"t": at or time.time(), "op": op, **more}, ensure_ascii=False).encode() + b"\n")
 
 
-JOB = """cd "$1"; d=$2; c=$3; shift 3; [ -n "$1" ] && "$@"
-/bin/sh -c "$c" > "$d/check/output" 2>&1; echo $? > "$d/x"; mv "$d/x" "$d/exit" """
+AGENT = """cd "$1"; d=$2; shift 2; "$@"; echo > "$d/ended" """
+CHECK = """cd "$1"; d=$2; /bin/sh -c "$3" > "$d/check/output" 2>&1; echo $? > "$d/x"; mv "$d/x" "$d/exit" """
+
+
+def job(p, d, check):
+    """Opens the pane of the agent, or of the check."""
+    if check:
+        os.makedirs(d + "/check")
+    words = [CHECK, "sh", p["folder"], d, p["check"]] if check else [AGENT, "sh", p["folder"], d, p["agent"], "--model", p["model"], *p["args"], p["brief"]]
+    subprocess.run(["ph", "new", "-n", f"{p['id']}-1" + "-check" * check, "--", "/bin/sh", "-c", *words], env={**os.environ, "PH_PANE": "x"},
+                   stdout=subprocess.DEVNULL)
 
 
 def engine():
@@ -118,7 +130,10 @@ def engine():
                 continue
             if os.path.exists(d + "/exit"):
                 ok, said = open(d + "/exit").read().strip() == "0", open(d + "/check/output").read().strip().split("\n")[-1]
-                append("end", id=i, attempt=t["attempt"], result="passed" if ok else "failed", why="" if ok else said)
+                append("end", time.time() if f("late") else os.stat(d + "/exit").st_mtime, id=i, attempt=t["attempt"],
+                       result="passed" if ok else "failed", why="" if ok else said)
+            elif os.path.exists(d + "/ended") and not os.path.exists(d + "/check"):
+                job(s["pieces"][i], d, True)
             elif p.get("state") == "blocked":
                 open(d + "/asks.new", "w").write(f"{p['kind']}: {p['message']}")
                 os.rename(d + "/asks.new", d + "/asks")
@@ -132,10 +147,8 @@ def engine():
                     or p["agent"] and s["settings"]["agents"] != "on" or s["until"] and s["until"] > time.time()):
                 continue
             append("start", id=p["id"], attempt=1, hash=s["ok"][p["id"]])
-            os.makedirs(d := f"{DIR}/runs/{p['id']}/1/check".removesuffix("/check") + "/check")
-            agent = [p["agent"], "--model", p["model"], *p["args"], p["brief"]] if p["agent"] else []
-            subprocess.run(["ph", "new", "-n", p["id"] + "-1", "--", "/bin/sh", "-c", JOB, "sh", p["folder"], d[:-6], p["check"], *agent],
-                           env={**os.environ, "PH_PANE": "x"}, stdout=subprocess.DEVNULL)
+            os.makedirs(d := f"{DIR}/runs/{p['id']}/1")
+            job(p, d, not p["agent"])
 
 
 def width(c):
@@ -145,7 +158,7 @@ def width(c):
 def clean(t):
     if f("raw"):
         return t
-    keep = "".join(c if c.isprintable() else "" if unicodedata.category(c) == "Cf" or c == "\N{VARIATION SELECTOR-16}" else ascii(c)[1:-1] for c in t)
+    keep = "".join(c if c.isprintable() else "" if c == "\N{ZERO WIDTH JOINER}" or c == "\N{VARIATION SELECTOR-16}" else ascii(c)[1:-1] for c in t)
     return re.sub("[\N{EMOJI MODIFIER FITZPATRICK TYPE-1-2}-\N{EMOJI MODIFIER FITZPATRICK TYPE-6}\N{VARIATION SELECTOR-16}]", "", keep)
 
 
@@ -188,7 +201,7 @@ LIGHT, DIM = (230, 230, 230), (150, 150, 150)
 
 def head(s):
     e, parts = s["engine"], []
-    parts += [e["mode"], f"{sum(p['state'] in ('running', 'asking') for p in s['pieces'])} run", f"{s['left']} left"]
+    parts += [e["mode"], f"{sum(p['state'] in LIVE for p in s['pieces'])} run", f"{s['left']} left"]
     parts += ["no engine"] * (not e["running"])
     if e["paused_until"]:
         parts.append(time.strftime("paused until %H:%M", time.localtime(e["paused_until"])))
@@ -197,7 +210,7 @@ def head(s):
 
 def row(p, idw, spin=0):
     mark, c = MARKS[p["state"]]
-    if p["state"] == "running":
+    if p["state"] in ("running", "checking"):
         mark = "◐◓◑◒"[spin % 4]
     if f("colour") and p["state"] == "failed":
         c = (255, 92, 93)
@@ -214,26 +227,28 @@ class Screen:
         self.shown = None
 
     def leave(self):
-        os.write(1, b"" if f("leaves") else b"\x1b[0m\x1b[?25h\x1b[?1049l")
+        os.write(1, b"" if f("leaves") else b"\x1b[0m\x1b[?25h\x1b[?1049l" + b"\x1b]7501;state=clear\x1b\\" * (IN_PH and not f("asksaway")))
+        self.said = None
         termios.tcsetattr(0, termios.TCSADRAIN, self.old)
 
     def say(self, s):
         asks = [p for p in s["pieces"] if p["state"] == "asking"]
         m = f"{asks[0]['id']} asks: {asks[0]['why']}" + (f", {len(asks) - 1} more ask" if asks[1:] else "") if asks else ""
         m = m or (f"{s['left']} left" if s["low"] else "")
+        m = m if f("long") else m[:200]
         if m != self.said and IN_PH and not f("noblock"):
             self.said = m
-            os.write(1, (f"\x1b]7501;state=blocked:kind=question:msg={base64.b64encode(m.encode()).decode()}" if m else "\x1b]7501;state=clear").encode() + b"\x1b\\")
+            os.write(1, (f"\x1b]7501;state=blocked:kind={'permission' if f('kind') and not asks else 'question'}:msg={base64.b64encode(m.encode()).decode()}" if m else "\x1b]7501;state=clear").encode() + b"\x1b\\")
 
     def draw(self, s, spin):
         rows, cols, *_ = struct.unpack("HHHH", fcntl.ioctl(1, termios.TIOCGWINSZ, b"\0" * 8))
         if f("size"):
             rows, cols = self.__dict__.setdefault("first", (rows, cols))
         w, body, at = cols - 2, [], 0
-        order = sorted(s["pieces"], key=lambda p: 0 if f("order") else GROUP.index(p["state"]))
+        order = sorted(s["pieces"], key=lambda p: 0 if f("order") else GROUP.index(p["state"].replace("checking", "running")))
         ids = [p["id"] for p in order]
         if self.on not in ids:
-            self.on = ids[0] if ids else None
+            self.on = ids[-1 if f("last") else 0] if ids else None
         if f("loses") and ids:
             self.index = min(getattr(self, "index", 0), len(ids) - 1)
             self.on = ids[self.index]
@@ -249,19 +264,24 @@ class Screen:
         else:
             before = None
             for p in order:
-                if before not in (None, p["state"]):
+                group = p["state"].replace("checking", "running")
+                if before not in (None, group):
                     body.append([])
-                before = p["state"]
+                before = group
                 if p["id"] == self.on:
                     at = len(body)
                 body.append([("▌" if p["id"] == self.on else " ", None)] + row(p, max(map(len, ids)), spin))
         top = [[("conductor", None), (head(s), DIM)], []]
         if s["engine"]["problem"]:
             top.insert(1, [("✕ " + clean(s["engine"]["problem"]), (255, 92, 92))])
-        room = max(rows - 2 - len(top), 1)
+        room = max(rows - 3 - len(top), 1)
         self.top = max(min(self.top, at, len(body) - room), at - room + 1, 0)
-        lines = (top + body[self.top:self.top + room])[:max(rows - 2, 0)]
-        lines += [[]] * (rows - 2 - len(lines))
+        lines = (top + body[self.top:self.top + room])[:max(rows - 3, 0)]
+        lines += [[]] * (rows - 3 - len(lines))
+        keys = [(" ", None)]
+        for k, what in (("j k", "move"), ("Enter", "open"), ("a", "approve"), ("q", "leave")):
+            keys += [(k, DIM if f("keys") else None), (f" {what}  ", DIM)]
+        lines.append(keys)
         out = [paint([("╭" + "─" * w + "╮", None)], 0)]
         for y, l in enumerate(lines, 1):
             left, inner = w, [("│", None)]
@@ -290,6 +310,8 @@ class Screen:
                     else:
                         new.append(f"\x1b[{y + 1};1H{b}")
             data = ("\x1b[2J" if old[0] is None else "") + "".join(new)
+            if "NO_COLOR" in os.environ and not f("nocolour"):
+                data = re.sub(r"\x1b\[[0-9;]*m", "", data)
             os.write(1, (data if f("unsynced") else "\x1b[?2026h" + data + "\x1b[?2026l").encode())
             self.shown = shown
 
@@ -346,7 +368,7 @@ def report(since):
             left = [n for t, n, _ in s.get("left", []) if t <= a][-1:] or [0]
             busy = any(r["start"] <= a and (r["end"] or now) >= b for r in s["events"])
             sums[0 if busy else 1 if left[0] or f("sums") else 2] += b - a
-    runs = [r for r in s["events"] if f("since") or (r["end"] or now) > since]
+    runs = [dict(r, start=max(r["start"], since) if f("cutstart") else r["start"]) for r in s["events"] if f("since") or (r["end"] or now) > since]
     return dict(since=since, until=now, busy=sums[0], idle_with_work=sums[1], idle_empty=sums[2], runs=runs)
 
 
@@ -396,7 +418,7 @@ elif command == "report":
         wide = max([len(r["id"]) for r in o["runs"]], default=0)
         for r in o["runs"]:
             res = r["result"] or "running"
-            c = MARKS.get(res, MARKS["waiting"])
+            c = MARKS.get(res, MARKS["left-out" if f("greyless") else "waiting"])
             rows.append([(c[0] + " ", c[1]), (time.strftime("%H:%M ", time.localtime(r["start"])) + human((r["end"] or o["until"]) - r["start"]).rjust(9)
                          + " " + r["id"].ljust(wide) + f" {r['attempt']} {res.ljust(8)} " + clean(r["why"]), LIGHT)])
         show(rows, plain)
@@ -405,7 +427,7 @@ elif command == "status" and "--json" in args:
     if f("json"):
         s["pieces"] = [{k: v for k, v in p.items() if k != "timeout"} for p in s["pieces"]]
     print(json.dumps(s, ensure_ascii=False))
-elif command == "status" or plain:
+elif command == "status" or not sys.stdout.isatty() or os.environ.get("TERM") == "dumb":
     s = status()
     show([[("conductor", None), (head(s), DIM)]] + [row(p, max(map(len, [p["id"] for p in s["pieces"]]))) for p in s["pieces"]], plain)
 else:
