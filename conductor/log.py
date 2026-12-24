@@ -65,7 +65,7 @@ def apply(state, line):
             need(a in above, f"{id} waits for {a}, which does not stand above it in the list")
         # A dict keeps the place of a key that it has already.
         all[id] = {"piece": piece, "hash": pieces.digest(piece), "approved": False, "running": False, "over": False, "attempt": None, "started": None,
-                   "ended": None, "result": None, "why": "", "ends": dict.fromkeys(RESULTS, 0)}
+                   "ended": None, "result": None, "why": "", "failed": None, "ends": dict.fromkeys(RESULTS, 0)}
     elif op == "rm":
         need(not entry["running"], f"{id} runs and cannot be taken out now")
         waiting = [i for i, e in all.items() if id in e["piece"]["after"]]
@@ -99,6 +99,8 @@ def apply(state, line):
         need(entry["running"] and entry["attempt"] == line["attempt"], f"the attempt {line['attempt']} of {id} ends but does not run")
         need(line["result"] in RESULTS and (line["result"] != "limit" or entry["piece"]["agent"]), f"{id} cannot end as {line['result']}")
         entry["ends"][line["result"]] += 1
+        if line["result"] == "failed":
+            entry["failed"] = line["attempt"]  # the next try is told what its check said
         entry.update(running=False, ended=line["t"], result=line["result"], why=line["why"])
         # Settled now: tries that are raised later do not bring a failed piece back.
         entry["over"] = line["result"] == "passed" or rules.used_up(entry, state["settings"])
@@ -136,13 +138,23 @@ def read():
         return empty(), f"the list cannot be read: {e}"
 
 
-def change(decide, broken=False):
+def lock(f, limit):
+    end = time.monotonic() + limit
+    while True:
+        try:
+            return fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            need(time.monotonic() < end, f"another program has held the lock of {path()} for {limit} s")
+            time.sleep(0.02)
+
+
+def change(decide, broken=False, limit=30):
     """Under the lock of the log: reads to its end and appends the lines that decide(state) gives, all or none. Returns the new state."""
     need(not not_a_file(), f"the list cannot be read: {path()} is not a file")
     os.makedirs(folder(), mode=0o700, exist_ok=True)
     fd = os.open(path(), os.O_RDWR | os.O_CREAT | os.O_APPEND, 0o600)
     with open(fd, "r+b", buffering=0) as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
+        lock(f, limit)
         data = f.read()
         state, problem = replay(data)
         need(broken or not problem, problem)
