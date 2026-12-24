@@ -257,7 +257,7 @@ def facts(state, panes, problem):
     for id, entry in running(state).items():
         job = attempt(id, entry) + "/agent"
         shown = (panes or {}).get(pane(job))
-        if not entry["piece"]["agent"] or os.path.exists(os.path.dirname(job) + "/check"):
+        if os.path.exists(os.path.dirname(job) + "/check"):
             found["checking"].append(id)
         elif shown and shown["state"] == "blocked" and held(job + "/wrapper") and not os.path.exists(job + "/over"):
             found["asking"][id] = ": ".join(filter(None, (shown["kind"], shown["message"])))
