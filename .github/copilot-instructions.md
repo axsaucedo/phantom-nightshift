@@ -23,6 +23,7 @@ This repository is built by an autonomous run. The owner is not at the keyboard.
 - **Holdouts come first.** The holdout checks of a phase are written before its builder starts, and the open questions of their writer go back into the contract.
 - **The real event first.** The first checks of a phase have the real event in them (a real kill, a real `ph close`, a real failing command) and the ordinary use of each command, not only generated cases.
 - **Never change directory** in a script or a command that others share. Use full paths or `git -C`.
+- **Stop only what you started,** by its process id. Never `pkill` or `killall` by a pattern: other runs use the same names.
 - **Never show secrets.** Never print or list environment variables, tokens, keychains or credential files. No `env`, `printenv`, `set` or `export -p`, and no dumping of variables by prefix. If you must know about one, test only whether it is set, and never show its value.
 - **Know what a name starts.** Before you start a program by a bare name, check with `type NAME` that it is not the owner's alias or function for a real account or profile.
 - **Writing.** Short plain sentences, present tense, no em-dashes, straight quotes, no hard-wrapped Markdown. Code comments say why, not what.
