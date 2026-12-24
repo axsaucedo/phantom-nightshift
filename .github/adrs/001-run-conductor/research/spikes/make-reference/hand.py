@@ -1,7 +1,7 @@
 # Question 1: small lists whose answer is worked out by hand from the GNU make manual, before any scheduler is used.
-# The manual, "Errors in Recipes": with -k make goes on with the other prerequisites and the other goals, but does not
-# remake what depends on a failed target. "Parallel Execution": -jN runs up to N at once.
-# "How Make Works": prerequisites are made before the target, each target once.
+# man make, -k: "While the target that failed, and those that depend on it, cannot be remade, the other dependencies of
+# these targets can be processed all the same." -j: the number of jobs to run at once.
+# That dependencies come first, and each target is made once, is what a makefile means; the full manual is not installed.
 from makeref import Run, judge
 
 # name, list, failed, left out, order with one job at a time
@@ -34,12 +34,12 @@ print(f"{len(CASES)} lists by hand, N = 1 to 4, {len(CASES) * 4} runs, {wrong} w
 wide = [(x, [], 0) for x in "abcdefgh"]
 hold = lambda k: {j[0]: k for j in wide}
 for n in 1, 2, 3, 4:
-    r = Run(wide, n, ms=50, extra=hold(n))
+    r = Run(wide, n, extra=hold(n))
     bad = judge(wide, n, r, set(), set()) + ([] if r.most == n else ["limit not reached"])
     wrong += bool(bad)
     print(f"limit N={n}: {r.most} at once {bad or 'ok'}")
 for n in 1, 2, 3:
-    bad = judge(wide, n, Run(wide, n + 1, ms=50, extra=hold(n + 1)), set(), set())
+    bad = judge(wide, n, Run(wide, n + 1, extra=hold(n + 1)), set(), set())
     wrong += bad != [f"{n + 1} at once"]
     print(f"planted fault, -j{n + 1} judged as N={n}: noticed {bad}")
 raise SystemExit(bool(wrong))

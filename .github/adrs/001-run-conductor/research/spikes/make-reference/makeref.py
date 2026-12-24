@@ -1,12 +1,12 @@
 # Shared by the scripts: write a list as a makefile, run make on it, read back what happened, judge it.
 # A list is [(name, [names it waits for], exit status), ...] in the order of the list.
-import os, pathlib, random, re, subprocess, sys, tempfile
+import os, pathlib, random, re, subprocess, tempfile
 
 HERE = pathlib.Path(__file__).resolve().parent
 TMP = HERE.parents[5] / "tmp"
 TMP.mkdir(exist_ok=True)
 MAKE = "/usr/bin/make"
-JOB = f"{sys.executable} -I -S {HERE / 'job.py'}"
+JOB = f"/bin/sh {HERE / 'job.sh'}"
 # Flags of an outer make reach an inner one through the environment and change what it does.
 CLEAN = {k: v for k, v in os.environ.items() if k not in ("MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEFILES")}
 
@@ -30,9 +30,9 @@ def schedule(jobs, n, rng=random, broken=None):
             return order, failed, {j[0] for j in jobs} - set(order)
 
 
-def makefile(jobs, log, form="goals", ms=3, extra={}):
+def makefile(jobs, log, form="goals", spin=0, extra={}):
     names = " ".join(j[0] for j in jobs)
-    rules = [f"{n}: {' '.join(d)}\n\t{JOB} {n} {s} {ms} {log} {extra.get(n, '')}\n" for n, d, s in jobs]
+    rules = [f"{n}: {' '.join(d)}\n\t{JOB} {n} {s} {spin} {log} {extra.get(n, '')}\n" for n, d, s in jobs]
     if form == "rules reversed":
         rules.reverse()
     head = f"all: {names}\n" if form == "one goal 'all'" else ""
@@ -55,16 +55,15 @@ class Run:
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             marks = [l.split() for l in log.read_text().splitlines()] if log.exists() else []
         self.out, self.code = p.stdout, p.returncode
-        self.launched = re.findall(r"job\.py (\S+)", self.out)
+        self.launched = re.findall(r"job\.sh (\S+)", self.out)
         self.said_failed = set(re.findall(r"\*\*\* \[(\S+)\]", self.out))
         self.said_left = set(re.findall(r"Target `(\S+)' not remade", self.out)) - {"all"}
-        marks = sorted((int(t), kind, name) for t, kind, name in marks)
-        self.starts = [name for _, kind, name in marks if kind == "start"]
-        self.ends = [name for _, kind, name in marks if kind == "end"]
-        self.start = {name: t for t, kind, name in marks if kind == "start"}
-        self.end = {name: t for t, kind, name in marks if kind == "end"}
+        self.starts = [name for kind, name in marks if kind == "start"]
+        self.ends = [name for kind, name in marks if kind == "end"]
+        self.start = {name: t for t, (kind, name) in enumerate(marks) if kind == "start"}
+        self.end = {name: t for t, (kind, name) in enumerate(marks) if kind == "end"}
         now = self.most = 0
-        for _, kind, _ in marks:
+        for kind, _ in marks:
             now += 1 if kind == "start" else -1
             self.most = max(self.most, now)
 
@@ -75,7 +74,8 @@ def judge(jobs, n, r, failed, left):
     if set(r.starts) != {j[0] for j in jobs} - left: bad.append("ran")
     if len(r.starts) != len(set(r.starts)) or sorted(r.starts) != sorted(r.ends): bad.append("not exactly once")
     if r.said_failed != failed: bad.append("make's words on failed")
-    if r.said_left != left: bad.append("make's words on left out")
+    # make says "not remade" only for a goal it reaches as a goal, not for one it already met as a dependency.
+    if not r.said_left <= left: bad.append("make's words on left out")
     if r.code != (2 if failed else 0): bad.append(f"exit code {r.code}")
     if r.most > n: bad.append(f"{r.most} at once")
     if any(d not in r.end or r.end[d] > r.start[j] for j, deps, _ in jobs if j in r.start for d in deps):

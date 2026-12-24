@@ -28,10 +28,13 @@ case("a name with '=' is read as a variable: the piece does not run, exit code 0
 case("inside an outer make -n nothing runs, exit code 0", Run(two, 1, env=CLEAN | {"MAKEFLAGS": "n"}), [], 0)
 
 wide = [(x, [], 0) for x in "abcdefgh"]
+r = Run([("c", ["b"], 0), ("b", ["a"], 0), ("a", [], 1)], 1)
+case(f"b and c are left out, make's words name only {sorted(r.said_left)}", r, ["a"], 2)
+wrong += r.said_left != {"c"}
 print(f"load average {os.getloadavg()[0]:.0f}")
-r = Run(wide, 4, ms=50, extra={x: 4 for x in "abcdefgh"})
+r = Run(wide, 4, extra={x: 4 for x in "abcdefgh"})
 case(f"-j4 does not look at the load, {r.most} at once", r, "abcdefgh", 0)
-r = Run(wide, 4, flags=("-k", "-l", "1"), ms=300)
+r = Run(wide, 4, flags=("-k", "-l", "1"), spin=2000)
 case(f"-j4 -l 1 does, {r.most} at once", r, "abcdefgh", 0)
 print(f"{wrong} not as expected")
 raise SystemExit(bool(wrong))
