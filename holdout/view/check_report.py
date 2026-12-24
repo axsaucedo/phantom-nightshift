@@ -27,10 +27,7 @@ def compare(w, spans, runs, since, *args):
     total = dict(busy=0, idle_with_work=0, idle_empty=0)
     for a, b, kind in spans:
         total[kind] += max(0, min(b or r["until"], r["until"]) - max(a, r["since"]))
-    # A run that goes across the cut may keep its start or begin at the cut: the contract leaves it open.
-    got = {(x["id"], x["attempt"]): x["start"] for x in r["runs"]}
-    want = [(i, n, r["since"] if s < r["since"] and abs(got.get((i, n), s) - r["since"]) <= 2 else s, e, res)
-            for i, n, s, e, res in runs if e is None or e > r["since"]]
+    want = [x for x in runs if x[3] is None or x[3] > r["since"]]  # one that goes across the cut keeps its real start
     right(judge_report(r, dict(total, runs=want), slack=2), f"report {' '.join(args)}")
     return r
 
@@ -145,6 +142,7 @@ def check_report_of_nothing():
             for args in ((), ("--since", "1h")):
                 r = ask(w, *args)
                 right(judge_report(r, dict(busy=0, idle_with_work=0, idle_empty=r["until"] - r["since"], runs=[])), str(args))
+                assert args or r["since"] == r["until"], f"without an approval since is {r['since']} and until {r['until']}"
                 assert not args or abs(r["until"] - r["since"] - H) < 1, f"--since 1h goes back {r['until'] - r['since']} s"
                 assert w.command("report", *args).stdout.strip(), "it prints nothing for a person"
 
@@ -153,7 +151,7 @@ def check_since_that_is_no_time():
     """Intent 13. Source: exit status. --since without a value is a wrong use (2), with a value that is no time a failure (1)."""
     with World() as w:
         w.add(w.piece("one", agent=None))
-        for args, code in ((("--since",), 2), (("--since", "soon"), 1), (("--since", "0h"), 1), (("--sinse", "1h"), 2), (("more",), 2)):
+        for args, code in ((("--since",), 2), (("--since", "soon"), 1), (("--since", "0h"), 1), (("--since", "1d"), 1), (("--since", "90"), 1), (("--sinse", "1h"), 2), (("more",), 2)):
             r = w.command("report", *args, ok=False)
             assert r.returncode == code, f"report {' '.join(args)} ends with {r.returncode} and not {code}"
             assert r.stderr.strip() and len(r.stderr.strip().split("\n")) == 1 and "Traceback" not in r.stderr, f"it says {r.stderr!r}"
@@ -208,6 +206,35 @@ def check_real_night_in_the_report():
         assert abs(r["busy"] - busy) < 0.1, f"busy is {r['busy']} and the runs cover {busy}"
         assert r["idle_with_work"] >= back - dead - 1, f"late waited {back - dead:.0f} s for an engine, and idle_with_work is {r['idle_with_work']}"
         assert abs(r["busy"] + r["idle_with_work"] + r["idle_empty"] - (r["until"] - r["since"])) < 0.01, f"the three do not add up: {r}"
+
+
+def check_ended_while_the_engine_was_dead():
+    """Intent 13. Source: processes. A check that ends without an engine ends its run then, and the rest of the gap is idle."""
+    with World() as w:
+        w.add(w.piece("alone", agent=None, check="mark alone; until [ -f go ]; do /bin/sleep 0.2; done; date > over; mark alone"),
+              w.piece("next", agent=None, after=["alone"]))
+        w.approve()
+        w.engine()
+        until("the check of alone runs", lambda: w.passed_checks() == {"alone"} or w.proc.poll() is not None)
+        reach(w, {"alone": "checking"})
+        os.killpg(w.proc.pid, signal.SIGKILL)
+        w.proc.wait()
+        let(w, "alone")
+        over = f"{w.dir}/f/alone/over"
+        until("the check ends without an engine", lambda: len(w.ran()) == 2)
+        ended = os.stat(over).st_mtime
+        time.sleep(8)
+        w.engine()
+        back = time.time()
+        reach(w, {"alone": "passed", "next": "passed"})
+        r = ask(w)
+        runs = {x["id"]: x for x in r["runs"]}
+        assert ended - 0.1 <= runs["alone"]["end"] <= ended + 4, f"the check ended at {ended}, the engine came back at {back}, the run ends at {runs['alone']['end']}"
+        assert runs["next"]["start"] >= back, "next began without an engine"
+        gap = runs["next"]["start"] - runs["alone"]["end"]
+        assert r["idle_with_work"] >= gap - 0.1, f"nothing ran for {gap:.1f} s with work left, and idle_with_work is {r['idle_with_work']}"
+        ends = next(p["ended"] for p in w.status()["pieces"] if p["id"] == "alone")
+        assert abs(ends - runs["alone"]["end"]) < 0.01, "status and report have another end"
 
 
 def check_report_for_a_person():
