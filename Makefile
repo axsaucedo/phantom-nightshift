@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup run test lint count
+.PHONY: help setup run test own lint count
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -15,6 +15,9 @@ run: ## open the screen
 
 test: ## run the checks, or some: make test T="order bench"
 	@python3 tests/run.py $(T)
+
+own: ## the checks of tests/ only, without holdout/, for builders: make own T="rules"
+	@python3 tests/run.py --own $(T)
 
 lint: ## forbidden dependencies, dashes and quotes, files that do not compile
 	@python3 tests/lint.py

@@ -29,7 +29,7 @@ This repository is built by an autonomous run. The owner is not at the keyboard.
 
 ## Commands
 
-Run everything through `make`; `make` alone lists the targets. The run adds `setup`, `build`, `run`, `test`, `lint` and `count` as it builds them.
+Run everything through `make`; `make` alone lists the targets. `make test` runs all checks, `make own` those without the holdouts, which is what a builder runs. `T="order bench"` takes some.
 
 ## Agent instruction files
 

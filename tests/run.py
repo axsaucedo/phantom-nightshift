@@ -1,4 +1,4 @@
-"""Finds and runs the checks: python3 tests/run.py [NAME...]. A name is a part of 'check_file.check_function'.
+"""Finds and runs the checks: python3 tests/run.py [--own] [NAME...]. A name is a part of 'check_file.check_function'. --own leaves holdout/ out: a builder never runs it.
 
 A check is a function check_*() in a file check_*.py under tests/ or holdout/. It fails by raising. Its docstring begins with a line like
 Intent 4. Source: own rule. What it checks.
@@ -18,9 +18,9 @@ def load(path):
     return module
 
 
-def checks(names):
+def checks(names, folders):
     """(label, function) of each check that is wanted. A file that cannot be loaded is a check that fails."""
-    for path in sorted(p for d in ("tests", "holdout") for p in (REPO / d).rglob("check_*.py")):
+    for path in sorted(p for d in folders for p in (REPO / d).rglob("check_*.py")):
         try:
             found = [(f"{path.stem}.{n}", f) for n, f in vars(load(path)).items() if n.startswith("check_") and callable(f)]
         except (Exception, SystemExit) as e:
@@ -45,9 +45,10 @@ def run(check, sources):
             sys.modules["bench"].tidy()
 
 
-def main(names):
+def main(args):
+    own, names = "--own" in args, [a for a in args if a != "--own"]
     sources, failed, passed = collections.Counter(), [], 0
-    for label, check in checks(names):
+    for label, check in checks(names, ("tests",) if own else ("tests", "holdout")):
         begin, word = time.monotonic(), "ok"
         try:
             run(check, sources)
