@@ -2,6 +2,7 @@
 import os, signal, subprocess, sys
 
 import bench
+from make_reference import make
 
 
 def brief(*steps):
@@ -124,3 +125,26 @@ def check_second_daemon():
     bench.start(home, restore=True)
     bench.wait_for(lambda: begun(2))
     assert "again" in bench.panes(home)
+
+
+def check_make_by_hand():
+    """Intent 0. Source: make. Three lists with an answer worked out by hand from what a makefile means."""
+    for pieces, order, failed, left_out in (
+        ([("a", [], 0), ("b", ["a"], 1), ("c", ["b"], 0), ("d", ["c"], 0)], "ab", "b", "cd"),
+        ([("a", [], 0), ("b", ["a"], 1), ("c", ["a"], 0), ("d", ["b", "c"], 0)], "abc", "b", "d"),
+        ([("a", [], 1), ("b", [], 0), ("c", [], 1), ("d", ["b"], 0), ("e", ["b", "c"], 0)], "abcd", "ac", "e"),
+    ):
+        for n in 1, 2:
+            r = make(pieces, n)
+            assert (set(r["ran"]), r["failed"], r["left_out"]) == (set(order), set(failed), set(left_out)), (n, r)
+            assert len(r["ran"]) == len(order) and r["most"] <= n, (n, r)
+        assert make(pieces, 1)["ran"] == list(order)
+
+
+def check_make_ignores_outer_flags():
+    """Intent 0. Source: make. The flags of 'make -n test' do not reach the make that judges."""
+    os.environ["MAKEFLAGS"] = "n"
+    try:
+        assert make([("a", [], 0)], 1)["ran"] == ["a"]
+    finally:
+        del os.environ["MAKEFLAGS"]
