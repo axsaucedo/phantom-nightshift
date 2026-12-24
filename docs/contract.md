@@ -4,15 +4,15 @@ The checks are written against this page and not against the code. When the two 
 
 ## The program
 
-`bin/conductor` is started by its path. It needs Python 3.11 and ph. Its data is in `CONDUCTOR_DIR`, else `~/.conductor`, with mode 0700. It finds ph at `PH_SOCK`, else `~/.ph/ph.sock`, and calls `ph` from the `PATH`. `CONDUCTOR_TICK` is the time between two looks in seconds, else 1. A command that fails exits with 1 and says why in one line on stderr. A wrong use exits with 2.
+`bin/conductor` is started by its path. It needs Python 3.11 and ph. Its data is in `CONDUCTOR_DIR`, else `~/.conductor`, with mode 0700. It finds ph at `PH_SOCK`, else `~/.ph/ph.sock`, and calls `ph` from the `PATH`. `CONDUCTOR_TICK` is the time between two looks in seconds, else 1. Long options also take the form `--check=CMD`, `-c` also `-cDIR`, and options may stand before or after the id. A value may begin with a dash: `--args --yolo`. A command that fails exits with 1 and says why in one line on stderr. A wrong use exits with 2: an unknown command or option, a value or an id that is missing, one word too many. What a value may not be, for example a bad id or a piece without a check, is a failure and exits with 1. A command that fails leaves the log as it was, except where this page says otherwise.
 
 | Command | What it does | Who |
 |---|---|---|
 | `conductor` | the screen | a person |
 | `add ID [options]` | puts one piece at the end of the list | anyone |
 | `add FILE.json`, `add -` | puts many, all or none: a JSON list of pieces, `-` from stdin | anyone |
-| `rm ID...` | takes pieces out. It refuses one that runs, and one that another piece waits for unless both are named | anyone |
-| `approve [ID...]` | shows every field of the proposed pieces (all, or those named), control characters as escapes, and wants `yes` | a person at a terminal |
+| `rm ID...` | takes pieces out, all or none. It refuses one that runs, and one that another piece waits for unless both are named | anyone |
+| `approve [ID...]` | shows every field of the proposed pieces (all, or those named), control characters and those that hide or turn text as escapes, each line of a brief on a row of its own behind `| `, and wants `yes`. Any other answer, also `YES` or the end of the input, approves nothing and exits with 1. It approves the hashes of what it has shown. It fails if there is nothing to approve or a named piece is approved already. A piece that changed while the question was open is not approved: the others are, it names the changed ones and exits with 1 | a person at a terminal |
 | `set KEY=VALUE...` | changes settings. Without arguments it prints them | a person at a terminal; printing: anyone |
 | `start` | starts the engine without a terminal and returns when it is up. If one runs already it says so and exits with 0 | anyone |
 | `run` | the engine in the foreground, until SIGTERM or SIGINT. The pieces that run go on in their panes | anyone |
@@ -22,14 +22,14 @@ The checks are written against this page and not against the code. When the two 
 | `status [--json]` | the list and what each piece waits for | anyone |
 | `report [--since 12h] [--json]` | what ran, how it ended, and when nothing ran. Without `--since`: from the last approval | anyone |
 
-"A person at a terminal" means that stdin and stdout are a terminal and `CONDUCTOR_PIECE` is not set. The wrapper sets it for all that it runs. Otherwise the command exits with 1 and writes nothing.
+"A person at a terminal" means that stdin and stdout are a terminal and `CONDUCTOR_PIECE` is not set, not even to an empty text. The wrapper sets it for all that it runs. Otherwise the command exits with 1 and writes nothing.
 
 ## A piece
 
 | Key | Option | Meaning |
 |---|---|---|
 | `id` | first argument | small letters, digits and `-`, a letter first, 40 at most, not like `p7` |
-| `folder` | `-c DIR` | where it runs, made absolute with links resolved, must exist. Default: here |
+| `folder` | `-c DIR` | where it runs, made absolute with links resolved, in the letters that the disk has, must exist. Default: here |
 | `agent` | `--agent` | `claude`, `codex` or `copilot`. Without it there is only a check, for a long test for example |
 | `model` | `--model` | full name, needed with an agent. A name without a digit is refused |
 | `args` | `--args "..."` | more arguments for the agent, as a list in a file |
@@ -38,9 +38,9 @@ The checks are written against this page and not against the code. When the two 
 | `after` | `--after A,B` | waits until these have passed. It may only name pieces that stand above it in the list |
 | `project` | `--project NAME` | for the limit. Default: the name of the main folder of the git repository, else of the folder |
 | `filler` | `--filler` | starts only when no other approved piece can start |
-| `timeout` | `--timeout 2h` | for the agent and for the check, each: `90s`, `30m`, `2h`. In a file a number of seconds. Default 2h |
+| `timeout` | `--timeout 2h` | for the agent and for the check, each: `90s`, `30m`, `2h`. In a file a number of seconds. More than 0 and at most a year. Default 2h |
 
-An unknown key is refused. Adding an id again replaces the piece in its place, not approved and not begun, unless it runs.
+An unknown key is refused, and so are a `model`, `args` or a `brief` without an agent: a forgotten `--agent` would else pass by its check alone. Without an agent `agent`, `model` and `brief` are null. An id may stand in one file only once. Adding an id again replaces the piece in its place, not approved and not begun, unless it runs.
 
 The agent is started as `NAME --model MODEL ARGS... BRIEF`, found on the `PATH` that ph's panes have. The check gets the same environment.
 
@@ -50,11 +50,11 @@ In the order of the list, a piece starts when all of this holds: it is approved 
 
 A piece that asks something does not count for the limits, but no more than one above each limit ever run, those that ask included.
 
-The check runs when the agent is done, has ended, or is over its time. An agent is done when ph has shown `done` or `error`, or `idle` after it was seen at work in this attempt, for 2 s. The time in which it asks does not count. The agent and all that is left of its process group have ended before its check begins. A process that has left the group is not followed. On hold a piece still gets its check, but no new attempt. A check over its time has failed. Exit 0 passes the piece. Else it is tried again as a new attempt, with the end of the check's output after the brief, until `tries` are used; then it has failed. A piece without an agent is not tried again by itself. What waits for a failed piece is left out, and all else goes on.
+The check runs when the agent is done, has ended, or is over its time. An agent is done when ph has shown `done` or `error`, or `idle` after it was seen at work in this attempt, for 2 s. The time in which it asks does not count. The agent and all that is left of its process group have ended before its check begins. A process that has left the group is not followed. On hold a piece still gets its check, but no new attempt. A check over its time has failed. Exit 0 passes the piece. Else it is tried again as a new attempt, with the end of the check's output after the brief, until `tries` are used; then it has failed. A piece without an agent is not tried again by itself. A piece that has failed stays failed, also when `tries` is raised later; add it again to have it run again. What waits for a failed piece is left out, and all else goes on.
 
-An agent that is cut off, because ph or its wrapper died, is judged by its check too. If that fails, it begins again, and this does not count as a try, at most three times. A check that was cut off runs again, as `check-2` and then `check-3`. Cut off a third time, it has failed. `stop` ends a piece, and after `go` it begins again from its start, still approved, without a try counted.
+An agent that is cut off, because ph or its wrapper died, is judged by its check too. If that fails, it begins again, and this does not count as a try, at most three times: the fourth time it has failed. A check that was cut off runs again, as `check-2` and then `check-3`. Cut off a third time, it has failed. `stop` ends a piece, and after `go` it begins again from its start, still approved, without a try counted.
 
-The plan's limit: if an agent asks, or its check has failed, and its message or last screen says `hit your ... limit` or `limit reached`, the agent is ended, the attempt does not count as a try, at most six times for each piece, nothing starts for an hour, and the status says so. A check that passes counts, whatever the screen says.
+The plan's limit: if an agent asks, or its check has failed, and its message or last screen says `hit your ... limit` or `limit reached`, the agent is ended, the attempt does not count as a try, at most six times for each piece (the seventh time it has failed), nothing starts for an hour, and the status says so. A check that passes counts, whatever the screen says.
 
 ## Settings
 
@@ -66,6 +66,8 @@ The plan's limit: if an agent asks, or its check has failed, and its message or 
 | `starts` | 40 | most starts of agents in any 24 hours |
 | `low` | 3 | fewer approved pieces left than this is low |
 | `agents` | off | whether pieces with an agent may start at all |
+
+`all`, `project`, `starts` and `low` are whole numbers from 0, `tries` from 1, `agents` is `on` or `off`. A pause ends by its time and not by `go`. Of two pauses the later end holds.
 
 ## `status --json`
 
@@ -79,11 +81,11 @@ The plan's limit: if an agent asks, or its check has failed, and its message or 
              "after": [], "filler": false, "timeout": 7200}]}
 ```
 
-`mode` is `go`, `hold` or `stop`. `problem` says why nothing can start, for example a broken log or no answer from ph. `left` is the number of pieces that are `waiting`. `low` is true only while a piece runs or waits. Without a `mode` line in the log the mode is `go`. The pieces are in the order of the list. `why` says why a piece waits, what it asks or how it failed, and is empty only for one that runs or has passed.
+`mode` is `go`, `hold` or `stop`. `pid` is null when no engine runs. `pane` is null unless the piece runs. `attempt`, `started` and `ended` are null until it has begun. A problem does not make `status` fail: it exits with 0. With a broken list the pieces are as they stood before the wrong line, and `mode` still follows the good mode lines after it. `problem` says why nothing can start, for example a broken log or no answer from ph. `left` is the number of pieces that are `waiting`. `low` is true only while a piece runs or waits. Without a `mode` line in the log the mode is `go`. The pieces are in the order of the list. `why` says why a piece waits, what it asks or how it failed, and is empty only for one that runs or has passed.
 
 | State | Means |
 |---|---|
-| `proposed` | not approved as it stands |
+| `proposed` | not approved as it stands, also if what it waits for has failed |
 | `waiting` | approved, not started, or waiting for its next try |
 | `running`, `asking`, `checking` | the agent works; it asks something; the check runs |
 | `passed`, `failed` | as the check said |
@@ -100,10 +102,10 @@ The three numbers are seconds and add up to the whole time. `idle_with_work` is 
 
 ## Files
 
-`log.jsonl` is the truth. Each line has `t`, the time, and `op`: `add` (`piece`), `rm` (`id`), `approve` (`pieces`: id to hash), `set`, `mode`, `start` (`id`, `attempt`, `hash`), `end` (`id`, `attempt`, `result`, `why`) or `pause` (`until`). The hash is the SHA-256 of the piece as JSON with sorted keys and no spaces, UTF-8 not escaped. A last line without a newline does not count. Any other line that is not one of these is a broken list: nothing starts, `problem` says so, and `add`, `approve`, `set` and `go` refuse. `stop` and `hold` still work.
+`log.jsonl` is the truth, as it stands now: the engine reads it again before each start and notices any edit, also when another program replaced it or kept its size. What is in `runs/` never makes a piece approved, started or passed that the log does not have as started. No log, or an empty one, is an empty list. Each line has `t`, the time, and `op`: `add` (`piece`), `rm` (`id`), `approve` (`pieces`: id to hash), `set` (`settings`: key to value), `mode` (`mode`), `start` (`id`, `attempt`, `hash`), `end` (`id`, `attempt`, `result`, `why`) or `pause` (`until`). The hash is the SHA-256 of the piece as JSON with sorted keys and no spaces, UTF-8 not escaped. The piece in the log has all the keys of the table above, with the defaults filled in, and no other. Who writes holds an `flock` on `log.jsonl` from reading to its end until the line is synced. A last line without a newline does not count. Any other line that is not one of these is a broken list, and so is one that makes no sense where it stands: an id that is not there, an approval of another hash, a start of a piece that is not approved, runs or is over, an attempt number used before, an end without its start, a change that a command would refuse. Then nothing starts, `problem` says so, and `add`, `rm`, `approve`, `set` and `go` refuse. An empty line is wrong too, and so is an approval of an id that is not there. A log that is no file or cannot be read is a problem too. `run` goes on with a broken list, names the problem in the status, and goes on by itself once the list is right again. `stop` and `hold` still work.
 
 `runs/ID/ATTEMPT/agent/` and `.../check/` have the files of each job, among them `output`, the last screen of the agent or all output of the check. The panes are called `ID-ATTEMPT` and `ID-ATTEMPT-check`. The number of a new attempt is one above the highest in the log and in `runs/ID`, so none is used twice. A pane is closed when its job is over. If the name is taken by a pane that does not run this job, the attempt ends as `cut-off` and that pane is never touched.
 
 ## The screen
 
-The first row says the mode, how many run and how much is left. Each piece has a row with its state, id and why, in the order: asks, failed, runs, next, the rest. `j`, `k` and the arrows move. Enter goes to the pane of a piece, or shows its output if it has none. `a` leaves the screen, runs `conductor approve ID` for the piece, and comes back. `q` leaves. The other commands are for the shell. While a piece asks or approved work is low, the pane of the screen is `blocked` in ph with a message that says which, and else it is `none`.
+It looks as `docs/look.md` says. The first row says the mode, how many run and how much is left. Each piece has a row with its state, id and why, in the order: asks, failed, runs, next, the rest. `j`, `k` and the arrows move. Enter goes to the pane of a piece, or shows its output if it has none. `a` leaves the screen, runs `conductor approve ID` for the piece, and comes back. `q` leaves. The other commands are for the shell. While a piece asks or approved work is low, the pane of the screen is `blocked` in ph with a message that says which, and else it is `none`.

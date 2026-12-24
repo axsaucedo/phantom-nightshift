@@ -19,13 +19,17 @@ This repository is built by an autonomous run. The owner is not at the keyboard.
 - **phactory.** You run in a pane of ph, the owner's terminal multiplexer for agents. Run `ph skill` once and use ph to run long commands beside you and to start and wait for helpers where that fits. Whenever ph gets in your way, lacks something or surprises you, add a dated line to `PH-FEEDBACK.md`. That file is one of the things this run is for.
 - **Machine safety.** Temp files go in `./tmp` (gitignored). Never touch the owner's ph daemon or `~/.ph`, his tmux, terminal, shell rc, editor config, agent settings, other repositories, or any real account or live service. No sudo. Do not install system packages; a missing tool is recorded under "Waiting on the owner". Stop every process you start.
 - **Shared machine.** Eleven runs share this laptop. At most two workers at once. Every test, spike, fuzz or generated-case run uses at most two parallel jobs and does not start hundreds of short processes at once. Keep a reference program running and reuse it where you can. A timeout in a check under this load is suspect before it is a failure.
+- **The look.** Everything drawn for a person follows `docs/look.md`, the purple neon look of phactory. Output to a pipe and `--json` stay plain. A check holds the exact colours, and that plain output has none.
+- **Holdouts come first.** The holdout checks of a phase are written before its builder starts, and the open questions of their writer go back into the contract.
+- **The real event first.** The first checks of a phase have the real event in them (a real kill, a real `ph close`, a real failing command) and the ordinary use of each command, not only generated cases.
+- **Never change directory** in a script or a command that others share. Use full paths or `git -C`.
 - **Never show secrets.** Never print or list environment variables, tokens, keychains or credential files. No `env`, `printenv`, `set` or `export -p`, and no dumping of variables by prefix. If you must know about one, test only whether it is set, and never show its value.
 - **Know what a name starts.** Before you start a program by a bare name, check with `type NAME` that it is not the owner's alias or function for a real account or profile.
 - **Writing.** Short plain sentences, present tense, no em-dashes, straight quotes, no hard-wrapped Markdown. Code comments say why, not what.
 
 ## Commands
 
-Run everything through `make`; `make` alone lists the targets. The run adds `setup`, `build`, `run`, `test`, `lint` and `count` as it builds them.
+Run everything through `make`; `make` alone lists the targets. `make test` runs all checks, `make own` those without the holdouts, which is what a builder runs. `T="order bench"` takes some.
 
 ## Agent instruction files
 
