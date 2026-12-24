@@ -3,7 +3,7 @@
 Most logs here are written by hand with chosen times, so that the check knows the answer to the second. The last stretch of a
 report ends now, so it is worked out with the report's own until, after a look that this is the time of the call.
 """
-import os, random, signal, sys, time
+import os, random, re, signal, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rig import *
@@ -20,10 +20,11 @@ def ask(w, *args):
     return r
 
 
-def compare(w, spans, runs, since, *args):
+def compare(w, spans, runs, *args, ago=None, since=None):
     """spans: (from, to, kind) over the whole time, the last one open. runs: (id, attempt, start, end, result)."""
     r = ask(w, *args)
-    assert abs(r["since"] - since) <= 2, f"since is {r['since']} and not {since}"
+    since = since or r["until"] - ago
+    assert abs(r["since"] - since) <= 1, f"since is {r['since']} and not {since}"
     total = dict(busy=0, idle_with_work=0, idle_empty=0)
     for a, b, kind in spans:
         total[kind] += max(0, min(b or r["until"], r["until"]) - max(a, r["since"]))
@@ -65,7 +66,7 @@ def check_sums_of_a_known_night():
     with World() as w:
         now = time.time()
         spans, runs = hand_made(w, now)
-        r = compare(w, spans, runs, now - 599 * M, "--since", "599m")
+        r = compare(w, spans, runs, "--since", "599m", ago=599 * M)
         whys = {(x["id"], x["attempt"]): x["why"] for x in r["runs"]}
         assert "saw 4 and not 3" in whys["b", 1] and whys["a", 1] == "", f"the whys are {whys}"
 
@@ -76,8 +77,8 @@ def check_since_cuts():
         now = time.time()
         spans, runs = hand_made(w, now)
         for since, seconds in (("9h", 9 * H), ("510m", 510 * M), ("8h", 8 * H), ("16200s", 16200), ("90m", 90 * M), ("20m", 20 * M)):
-            compare(w, spans, runs, now - seconds, "--since", since)
-        compare(w, spans, runs, now - 90 * M, "--since=90m")
+            compare(w, spans, runs, "--since", since, ago=seconds)
+        compare(w, spans, runs, "--since=90m", ago=90 * M)
 
 
 def check_since_the_last_approval():
@@ -96,7 +97,7 @@ def check_since_the_last_approval():
         p.end(t + 4.5 * H, "c")
         p.write()
         compare(w, [(t + H, t + 3 * H, "busy"), (t + 3 * H, t + 4 * H, "idle_with_work"), (t + 4 * H, t + 4.5 * H, "busy"), (t + 4.5 * H, None, "idle_empty")],
-                [("a", 1, t + M, t + 30 * M, "passed"), ("b", 1, t + H, t + 3 * H, "passed"), ("c", 1, t + 4 * H, t + 4.5 * H, "passed")], t + 2 * H)
+                [("a", 1, t + M, t + 30 * M, "passed"), ("b", 1, t + H, t + 3 * H, "passed"), ("c", 1, t + 4 * H, t + 4.5 * H, "passed")], since=t + 2 * H)
 
 
 def check_random_nights():
@@ -129,7 +130,7 @@ def check_random_nights():
             p.write()
             try:
                 for m in (int((now - begin) / M) - 1, rnd.randrange(60, 600), rnd.randrange(5, 60)):
-                    compare(w, spans, runs, now - m * M, "--since", f"{m}m")
+                    compare(w, spans, runs, "--since", f"{m}m", ago=m * M)
             except AssertionError as e:
                 raise AssertionError(f"seed {seed}: {e}")
 
@@ -155,6 +156,21 @@ def check_since_that_is_no_time():
             r = w.command("report", *args, ok=False)
             assert r.returncode == code, f"report {' '.join(args)} ends with {r.returncode} and not {code}"
             assert r.stderr.strip() and len(r.stderr.strip().split("\n")) == 1 and "Traceback" not in r.stderr, f"it says {r.stderr!r}"
+
+
+def check_report_refuses_a_broken_list():
+    """Intent 13. Source: exit status. With a broken line anywhere report prints no sums, names the line and exits with 1."""
+    with World() as w:
+        hand_made(w, time.time())
+        lines = w.lines()
+        for at in (len(lines), 7):
+            w.write(b"".join(lines[:at]) + b"no JSON\n" + b"".join(lines[at:]))
+            for args in ((), ("--json",), ("--since", "9h"), ("--since", "9h", "--json")):
+                r = w.command("report", *args, ok=False)
+                assert (r.returncode, r.stdout) == (1, ""), f"report {' '.join(args)} on a broken list ends with {r.returncode} and prints {r.stdout[:200]!r}"
+                assert re.search(rf"\bline {at + 1}\b", r.stderr) and len(r.stderr.strip().split("\n")) == 1, f"line {at + 1} is broken, and it says {r.stderr!r}"
+        w.write(b"".join(lines))
+        ask(w)
 
 
 def check_real_night_in_the_report():
