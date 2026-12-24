@@ -3,7 +3,7 @@ import base64, fcntl, json, os, pty, select, socket, struct, subprocess, sys, te
 
 sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__))), os.path.dirname(os.path.abspath(__file__))]
 import bench
-from bench import LONG, TICK, World, digest, line, ph, until
+from bench import LONG, TICK, World, digest, line, ph, problem, until
 from eye import *
 
 
@@ -158,17 +158,17 @@ class Screen:
 class Tty:
     """A command of a world at a terminal of its own, outside of ph, with every byte it writes."""
 
-    def __init__(self, w, *args, cols=100, rows=40, **more):
+    def __init__(self, w, *args, cols=100, rows=40, before=(), **more):
+        """before: words in front of the program, such as a shell that starts it."""
         self.cols, self.rows, self.data = cols, rows, b""
         self.master, self.slave = pty.openpty()
         fcntl.ioctl(self.slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
-        self.before = termios.tcgetattr(self.slave)
 
         def own_terminal():
             os.setsid()
             fcntl.ioctl(self.slave, termios.TIOCSCTTY, 0)
-        self.p = subprocess.Popen([bench.BIN, *args], env=bench.env(CONDUCTOR_DIR=w.data, **more), cwd=w.dir, preexec_fn=own_terminal,
-                                  stdin=self.slave, stdout=self.slave, stderr=self.slave)
+        self.p = subprocess.Popen([*before, bench.BIN, *args], env=bench.env(CONDUCTOR_DIR=w.data, **more), cwd=w.dir,
+                                  preexec_fn=own_terminal, stdin=self.slave, stdout=self.slave, stderr=self.slave)
 
     def __enter__(self):
         return self
@@ -182,8 +182,13 @@ class Tty:
 
     def read(self, wait=0.1):
         while select.select([self.master], [], [], wait)[0]:
-            self.data += os.read(self.master, 65536)
-            wait = 0
+            try:
+                got = os.read(self.master, 65536)
+            except OSError:
+                got = b""
+            if not got:  # the program has ended, and macOS has taken the terminal away
+                break
+            self.data, wait = self.data + got, 0
         return self.data
 
     def key(self, data):
