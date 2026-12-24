@@ -68,7 +68,6 @@ def until(what, look, limit=LONG, step=0.15):
 
 
 def start():
-    global daemon
     if daemon:
         return
     for d in ("bin", "home", "tmp", "ran", "claude", "codex", "stores"):
@@ -79,10 +78,29 @@ def start():
         assert shutil.which(a, path=env()["PATH"]) == f"{ROOT}/bin/{a}", "a real agent is on the path"
     os.symlink(PH, ROOT + "/bin/ph")
     os.symlink(os.path.realpath(sys.executable), ROOT + "/bin/python3")
+    up()
+
+
+def up(restore=False):
+    """Our ph daemon, new or as it was."""
+    global daemon
     with open(ROOT + "/daemon.log", "a") as out:
-        daemon = subprocess.Popen([PH, "daemon", SOCK, ROOT + "/layout.json", ROOT + "/log"], env=env(), cwd=ROOT,
+        daemon = subprocess.Popen([PH, "daemon", SOCK, ROOT + "/layout.json", ROOT + "/log", *(["restore"] if restore else [])],
+                                  env=env(), cwd=ROOT,
                                   stdin=subprocess.DEVNULL, stdout=out, stderr=out, start_new_session=True)
     until("our ph daemon is up", lambda: daemon.poll() is None and ph("ls", "--json", ok=False).returncode == 0)
+
+
+def down(how):
+    """Ends our daemon, by a signal or by kill-server."""
+    ph("kill-server", ok=False) if how == "kill-server" else os.kill(daemon.pid, how)
+    daemon.wait(LONG)
+
+
+def raw():
+    """The daemon's own words, with pid and exit, which ph ls leaves out."""
+    r = json.loads(ph("do", SOCK, '{"op":"state"}').stdout)
+    return {p["name"]: p for t in (json.loads(r["text"])["tabs"] or []) for p in t["panes"]}
 
 
 def processes():
