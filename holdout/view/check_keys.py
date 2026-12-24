@@ -1,5 +1,5 @@
 """What the keys do: to the pane of a piece, to its full text, to its approval, and out."""
-import os, re, sys, termios
+import os, re, sys, termios, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rig import *
@@ -54,6 +54,84 @@ def check_enter_shows_in_full():
                 s.key(back)
                 s.agrees(f"back in the list with {back}")
                 s.at(id)
+
+
+def inside(vt):
+    """The text between the frame's lines, without the blanks, so that a line that was wrapped reads on."""
+    return "".join("".join(c[0] for c in r[1:-1]) for r in vt.grid[1:-1]).replace(" ", "").replace("▌", "")
+
+
+def check_full_view_loses_nothing():
+    """Intent 9. Source: own rule. j and k scroll through a piece in full, long lines are wrapped, and a huge output has its end."""
+    with World() as w:
+        quiet_list(w)
+        words = [f"word{n:03}" for n in range(120)]
+        d = f"{w.data}/runs/pass-1/1/check"
+        os.makedirs(d)
+        with Tty(w, cols=80, rows=20) as t:
+            def enter(output, want):
+                """Opens pass-1 and gives each picture on the way down, until want is there."""
+                with open(d + "/output", "w") as f:
+                    f.write(output)
+                t.until("the list", lambda vt: judge_rows(vt.lines(), w.status(), whole=False))
+                while chosen(t.vt().lines()) != "pass-1":
+                    now = chosen(t.vt().lines())
+                    t.key(b"j")
+                    t.until("the selection moves", lambda vt: [] if chosen(vt.lines()) not in (None, now) else ["not yet"])
+                t.key(b"\r")
+                return t.until("the piece in full", lambda vt: [f"no {x}" for x in want if x not in inside(vt)] + ["the list"] * (len(rows_of(vt.lines())) > 1))
+            lines = [f"row{n:02}." for n in range(40)]
+            seen = [inside(enter("\n".join(lines[:20]) + "\n" + "-".join(words) + "\n" + "\n".join(lines[20:]) + "\n", ["folder"]))]
+            for _ in range(200):
+                if "row39." in seen[-1]:
+                    break
+                t.key(b"j")
+                seen.append(inside(t.until("j scrolls", lambda vt: ["it stands still"] * (inside(vt) == seen[-1]) + judge_frame(vt.lines(), 80, 20))))
+            lost = [x for x in (*lines, *words) if not any(x in s for s in seen)]
+            assert not lost, f"never on the screen: {lost}"
+            for _ in range(len(seen) + 5):
+                t.key(b"k")
+            t.until("k scrolls back to the top", lambda vt: ["not the top"] * (inside(vt) != seen[0]))
+            t.key(b"q")
+            enter("".join(f"{n:05} {'x' * 68}\n" for n in range(1600)) + "THE-END\n", ["folder"])
+            for _ in range(60):
+                t.key(b"j" * 100)
+                if "THE-END" in inside(t.until("a whole frame", lambda vt: [])):
+                    break
+            t.until("the end of 120 KB", lambda vt: ["no THE-END"] * ("THE-END" not in inside(vt)))
+            t.key(b"\x1b")
+            t.until("the list again", lambda vt: [f"{chosen(vt.lines())} is selected"] * (chosen(vt.lines()) != "pass-1"))
+
+
+def check_typed_before_the_question():
+    """Intent 4. Source: own rule. yes and Enter that are typed after the key a but before the question neither approve nor refuse."""
+    with World() as w:
+        w.add(w.piece("one", agent=None), w.piece("two", agent=None))
+        w.command("hold")
+        before, tried = w.bytes(), 0
+        for typed, wait in ((b"yes\r", None), (b"yes\r", 0), (b"yes\r", 0.02), (b"yes\r", 0.05), (b"\r", 0.02)):
+            with Tty(w) as t:
+                t.until("the list", lambda vt: judge_rows(vt.lines(), w.status()))
+                t.key(b"j")
+                t.until("two is selected", lambda vt: [] if chosen(vt.lines()) == "two" else ["not yet"])
+                at = t.key(b"a" + typed if wait is None else b"a")
+                if wait is not None:
+                    time.sleep(wait)
+                    t.key(typed)
+                if b"mark two" in t.data[at:]:
+                    continue  # the question was faster, so these were an answer to it
+                tried += 1
+                what = f"{typed!r} typed {'with' if wait is None else f'{wait} s after'} the key a, before the question,"
+                until("approve shows the piece", lambda: b"mark two" in t.read()[at:])
+                time.sleep(2)
+                t.read()
+                assert w.bytes() == before, f"{what} approved the piece: {w.bytes()[len(before):]!r}"
+                shown = t.data.index(b"mark two", at)
+                assert b"\x1b[?2026h" not in t.data[shown:], f"{what} answered it with no: the question is gone"
+                t.key(b"no\r")
+                until("the screen is back", lambda: b"\x1b[?2026h" in t.read()[shown:])
+                assert w.bytes() == before, "no approved it"
+        assert tried >= 2, "the question was always faster than the keys, so this check tests nothing"
 
 
 def check_a_approves():
