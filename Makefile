@@ -1,5 +1,14 @@
 .DEFAULT_GOAL := help
-.PHONY: help
+.PHONY: help setup run
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
+
+setup: ## check that python3 (3.11 or newer), ph and make are there; installs nothing
+	@python3 -c 'import sys; sys.exit(sys.version_info < (3, 11) and "python3 is older than 3.11")'
+	@command -v ph >/dev/null || { echo "ph is not on the PATH" >&2; exit 1; }
+	@test -x /usr/bin/make || { echo "/usr/bin/make is missing" >&2; exit 1; }
+	@echo "all is there"
+
+run: ## open the screen
+	@bin/conductor
