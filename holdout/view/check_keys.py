@@ -94,7 +94,9 @@ def check_leaves_the_shell_as_it_was():
             before = [l for l in s.lines() if l.strip()]
             ph("send", "shell", f"CONDUCTOR_DIR={w.data} {bench.BIN}; echo left_$?_{id}", "--enter")
             s.agrees("the screen in the shell")
-            w.approve(id)  # one piece runs behind the screen, and low work is said
+            w.command("hold")
+            w.approve(id)
+            s.state("low work is said, so that there is something to take back", "blocked", "1 left")
             s.key(key)
             lines = s.shows(f"left_0_{id}", what=f"{key} leaves with 0")
             missing = [l for l in before if l not in lines]
@@ -102,6 +104,7 @@ def check_leaves_the_shell_as_it_was():
             assert not any("╭" in l or "╰" in l for l in lines), f"after {key} a part of the frame is still there"
             s.state(f"no question is left after {key}", "none")
             assert w.proc.poll() is None, f"{key} ended the engine"
+            w.must("go")
             reach(w, {id: "passed"})
         ph("close", "shell")
 
