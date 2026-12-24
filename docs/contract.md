@@ -108,15 +108,15 @@ The three numbers are seconds and add up to the whole time. `idle_with_work` is 
 
 ## The screen
 
-It looks as `docs/look.md` says. A rounded frame fills the pane at every size of at least 50x9; below that what fits is shown. The name row is the top line of the frame or the row under it. The bottom line or the row above it names the keys. The first row has the name `conductor`, the mode, `N run` and `N left`, for example `conductor · go · 2 run · 4 left`. `N run` counts running, asking and checking. `no engine` stands there too when none runs, `paused until 03:10` while a pause is on, and a problem has a row of its own under it.
+It looks as `docs/look.md` says. A rounded frame fills the pane at every size of at least 50x9; below that what fits is shown. The name row is the top line of the frame or the row under it. The bottom line or the row above it names the keys. The first row has the name `conductor`, the mode, `N run` and `N left`, for example `conductor · go · 2 run · 4 left`. `N run` counts running, asking and checking. `no engine` stands there too when none runs, `paused until 03:10` while a pause is on, and a problem has a row of its own under it. These words and `low` stand behind `N left`, and what does not fit is cut. A piece that runs or has passed has no why, so its time stands in that place.
 
 Each piece has one row: its mark, id, state and why, cut at the edge with `…` and never wrapped. The groups come in this order, each in the order of the list: asking, failed, running and checking, waiting, proposed, left-out, passed. One row is selected, the first at the start, and has `▌` in the frame's left column or the one after it. The selection stays on its piece when rows move, and stops at both ends. If its piece is taken out, another row is selected. A list that is longer than the screen scrolls with the selection. It follows a change of the list or of the size of the pane within two looks, and lives through any size, however small.
 
 | Key | What it does |
 |---|---|
 | `j` `k`, down, up | move the selection |
-| Enter | goes to the pane of the piece with `ph focus`. Without a pane it shows the piece in full in place of the list, with the last output of its last attempt, until `q` or Escape |
-| `a` | leaves the screen, runs `conductor approve ID` for the piece, and comes back. Nothing happens on a piece that is not proposed |
+| Enter | goes to the pane of the piece with `ph focus`. Without a pane it shows the piece in full in place of the list, with the last output of its last attempt, until `q` or Escape. Of an output over 100 KB it has the end. `j` and `k` scroll there |
+| `a` | leaves the screen, runs `conductor approve ID` for the piece, and comes back. What was typed before the question does not answer it. Nothing happens on a piece that is not proposed |
 | `q`, `C-c` | leaves. The engine goes on |
 
 The other commands are for the shell. Without a terminal, or with `TERM=dumb`, `conductor` prints what `status` prints. With `NO_COLOR` the screen draws without colour.
