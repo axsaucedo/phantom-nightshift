@@ -81,7 +81,7 @@ The plan's limit: if an agent asks, or its check has failed, and its message or 
              "after": [], "filler": false, "timeout": 7200}]}
 ```
 
-`mode` is `go`, `hold` or `stop`. `pid` is null when no engine runs. `pane` is null unless the piece runs. `attempt`, `started` and `ended` are null until it has begun. A problem does not make `status` fail: it exits with 0. With a broken list the pieces are as they stood before the wrong line, and `mode` still follows the good mode lines after it. `problem` says why nothing can start, for example a broken log or no answer from ph. `left` is the number of pieces that are `waiting`. `low` is true only while a piece runs or waits. Without a `mode` line in the log the mode is `go`. The pieces are in the order of the list. `why` says why a piece waits, what it asks or how it failed, and is empty only for one that runs or has passed.
+`mode` is `go`, `hold` or `stop`. `pid` is null when no engine runs. `pane` is null unless the piece runs. `attempt`, `started` and `ended` are null until it has begun. A problem does not make `status` fail: it exits with 0. With a broken list the pieces are as they stood before the wrong line, and `mode` still follows the good mode lines after it. `problem` says why nothing can start, for example a broken log or no answer from ph. `left` is the number of pieces that are `waiting`. `low` is true only while a piece runs or waits. Without a `mode` line in the log the mode is `go`. The pieces are in the order of the list. `why` says why a piece waits, what it asks or how it failed, and is empty only for one that runs or has passed. For a piece that asks it is `KIND: MESSAGE` as ph has them. For one that waits for others or is left out it names them.
 
 | State | Means |
 |---|---|
@@ -98,7 +98,7 @@ The plan's limit: if an agent asks, or its check has failed, and its message or 
  "runs": [{"id": "a", "attempt": 1, "start": 1790000000.0, "end": 1790000100.0, "result": "passed", "why": ""}]}
 ```
 
-The three numbers are seconds and add up to the whole time. `idle_with_work` is time in which nothing ran although an approved piece was left, `idle_empty` in which none was. `result` is `passed`, `failed` (the check said no or was over its time), `cut-off`, `stopped` or `limit` (the plan's limit), and null while it runs.
+The three numbers are seconds and add up to the whole time. `idle_with_work` is time in which nothing ran although an approved piece was left, `idle_empty` in which none was. `result` is `passed`, `failed` (the check said no or was over its time), `cut-off`, `stopped` or `limit` (the plan's limit), and null while it runs. The `t` of an `end` line, and so the end of a run, is the time at which its last job ended, also if the engine was dead then and writes the line later.
 
 ## Files
 
@@ -108,9 +108,9 @@ The three numbers are seconds and add up to the whole time. `idle_with_work` is 
 
 ## The screen
 
-It looks as `docs/look.md` says and stands in a frame. The first row has the name `conductor`, the mode, `N run` and `N left`, for example `conductor · go · 2 run · 4 left`. `no engine` stands there too when none runs, `paused until 03:10` while a pause is on, and a problem has a row of its own under it.
+It looks as `docs/look.md` says. A rounded frame fills the pane at every size of at least 50x9; below that what fits is shown. The name row is the top line of the frame or the row under it. The bottom line or the row above it names the keys. The first row has the name `conductor`, the mode, `N run` and `N left`, for example `conductor · go · 2 run · 4 left`. `N run` counts running, asking and checking. `no engine` stands there too when none runs, `paused until 03:10` while a pause is on, and a problem has a row of its own under it.
 
-Each piece has one row: its mark, id, state and why, cut at the edge and never wrapped. The groups come in this order, each in the order of the list: asking, failed, running and checking, waiting, proposed, left-out, passed. One row is selected and has `▌` at its left. The selection stays on its piece when rows move. A list that is longer than the screen scrolls with the selection. It follows a change of the list or of the size of the pane within two looks, and lives through any size, however small.
+Each piece has one row: its mark, id, state and why, cut at the edge with `…` and never wrapped. The groups come in this order, each in the order of the list: asking, failed, running and checking, waiting, proposed, left-out, passed. One row is selected, the first at the start, and has `▌` in the frame's left column or the one after it. The selection stays on its piece when rows move, and stops at both ends. If its piece is taken out, another row is selected. A list that is longer than the screen scrolls with the selection. It follows a change of the list or of the size of the pane within two looks, and lives through any size, however small.
 
 | Key | What it does |
 |---|---|
@@ -119,10 +119,12 @@ Each piece has one row: its mark, id, state and why, cut at the edge and never w
 | `a` | leaves the screen, runs `conductor approve ID` for the piece, and comes back. Nothing happens on a piece that is not proposed |
 | `q`, `C-c` | leaves. The engine goes on |
 
-The other commands are for the shell. Without a terminal `conductor` prints what `status` prints.
+The other commands are for the shell. Without a terminal, or with `TERM=dumb`, `conductor` prints what `status` prints. With `NO_COLOR` the screen draws without colour.
 
-While a piece asks, the pane of the screen is `blocked` in ph, kind `question`, with the message `ID asks: QUESTION`, and `, N more ask` behind it if there are others. While approved work is low it is `blocked` with `N left`. Asking goes before low. Else the pane says `none`. When the screen ends the terminal is as it was before.
+Text that comes from a piece, an agent or a check is shown here, in `status` and in `report` with its control and turning characters as escapes.
+
+While a piece asks, the pane of the screen is `blocked` in ph, kind `question`, with the message `ID asks: QUESTION`, and `, N more ask` behind it if there are others. It is the first of them in the list, and QUESTION is its `why`. ph drops a message with a control character or a very long one, so it is cut at 200 letters. While approved work is low it is `blocked`, kind `question`, with `N left`. Asking goes before low. Else the pane says `none`. When the screen ends the terminal is as it was before.
 
 ## `status` and `report` for a person
 
-`status` has the same first row and a row for each piece in the order of the list. `report` has a row for each run: when it began, how long it took, id, attempt, result, why; and before them one row that says how long work ran, how long nothing ran with work left, and how long the list was empty. At a terminal both have the marks and colours of `docs/look.md`. Into a pipe they have no escape, and the columns stand under each other.
+`status` has the same first row and a row for each piece in the order of the list. `report` has a row for each run: when it began, how long it took, id, attempt, result, why; and before them one row that says how long work ran, how long nothing ran with work left, and how long the list was empty. A run that began before `--since` stays in the list with its real start, and only its part after it counts. `--since` is a number above 0 with `s`, `m` or `h`; anything else exits with 1. Without an approval `since` is `until`. At a terminal both have the marks and colours of `docs/look.md`. Into a pipe they have no escape, and the columns stand under each other.

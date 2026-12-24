@@ -22,6 +22,8 @@ Purple, blue and pink never say a state. Only these do, with ph's marks:
 | waiting, proposed | ○ | 138,138,138 |
 | left-out | · | 108,108,108 |
 
+In `report` a run that ended `cut-off`, `stopped` or `limit` has ○ in the grey of waiting. Without ph the colour between two stops is linear in the three numbers.
+
 - **What glows:** the name of the program, the frame's line, the bar of the selection, the key letters. Not text that must be read.
 - **Motion:** what moves goes from its old place to the new one in 200 ms, fast first and then settling: the selection, a row that changes its place, a number that counts. The state changes first and the drawing follows, so no key waits. With nothing going on nothing is drawn.
 - **Space:** a rounded frame, one blank between a line and text, one blank row between groups. No boxes in boxes.
