@@ -4,19 +4,24 @@ It does what the brief says, one step on a line. A line that is no step is passe
 
 mark begin|end TEXT [FILE]    append 'begin TEXT PID' to FILE, else to 'marks' in its folder
 state STATE [MESSAGE]         working, blocked, done, error or idle, told to ph; blocked is a question
+ask MESSAGE                   blocked with a question until a line is typed, then working; the line is printed
+alone [NAME]                  hold a lock on the file 'alone' in its folder to the end; append 'begin overlap-NAME PID' to 'marks' if another has it
+say                           print the file 'say' in its folder, for words that the brief must not have
 print TEXT                    TEXT and a new line on the screen
 wait FILE                     go on when FILE is there
 sleep SECONDS
 write FILE TEXT
+told FILE                     write the whole brief to FILE
 exit [CODE]
 stay                          stay open until something ends it
 ignore-hup                    a hangup does not end it
 child [TEXT]                  leave a sleeping child in its group; its command line has TEXT and the folder
 detach-child [TEXT]           the same, in a session of its own
 """
-import base64, os, signal, subprocess, sys, time
+import base64, fcntl, os, signal, subprocess, sys, time
 
 LONG = 1800  # seconds, so that one that is forgotten ends by itself
+locks = []
 
 
 def step(word, rest):
@@ -31,6 +36,20 @@ def step(word, rest):
         kind = ":kind=question" if first == "blocked" else ""
         message = ":msg=" + base64.b64encode(more.encode()).decode() if more else ""
         print(f"\x1b]7501;state={first}{kind}{message}\x1b\\", end="", flush=True)
+    elif word == "ask" and rest:
+        step("state", "blocked " + rest)
+        answer = sys.stdin.readline().strip()
+        step("state", "working")
+        print("answer: " + answer, flush=True)
+    elif word == "alone":
+        locks.append(open("alone", "a"))
+        try:
+            fcntl.flock(locks[-1], fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            step("mark", f"begin overlap-{first}")
+    elif word == "say" and not rest:
+        with open("say") as f:
+            print(f.read(), end="", flush=True)
     elif word == "print":
         print(rest, flush=True)
     elif word == "wait" and rest:
@@ -44,6 +63,9 @@ def step(word, rest):
     elif word == "write" and first:
         with open(first, "w") as f:
             f.write(more + "\n")
+    elif word == "told" and rest:
+        with open(rest, "w") as f:
+            f.write(sys.argv[-1])
     elif word == "exit":
         sys.exit(int(rest or 0))
     elif word == "stay" and not rest:
