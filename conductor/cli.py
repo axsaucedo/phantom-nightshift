@@ -1,7 +1,8 @@
 """The commands. docs/contract.md says what each does."""
 import json, os, re, shlex, sys, time
 
-from conductor import log, pieces, rules
+from conductor import log, look, pieces, rules
+from conductor.look import visible
 from conductor.pieces import need
 
 USAGE = """conductor add ID [-c DIR] [--agent NAME --model MODEL --brief TEXT | --brief-file FILE] [--args "..."] --check CMD
@@ -19,11 +20,6 @@ UNITS = {"s": 1, "m": 60, "h": 3600}
 
 class Wrong(Exception):
     """A wrong use: exit status 2."""
-
-
-def visible(text):
-    """Control characters, and those that turn or hide text, as escapes."""
-    return "".join(c if c.isprintable() else c.encode("unicode_escape", "surrogatepass").decode() for c in str(text))
 
 
 def person(command):
@@ -105,18 +101,9 @@ def rm(args):
 
 
 def show(piece):
-    print(f"\n{piece['id']}")
-    for key in ("folder", "project", "agent", "model", "args", "brief", "check", "after", "filler", "timeout"):
-        value = piece[key]
-        if key == "args":
-            value = shlex.join(value)
-        elif key == "after":
-            value = ", ".join(value)
-        elif key == "filler":
-            value = "yes" if value else "no"
-        elif key == "timeout":
-            value = f"{value} s"
-        print(f"  {key:8} {visible('none' if value is None else value)}")
+    print("\n" + look.paint([(piece["id"], "text")]))
+    for key, text in look.fields(piece):
+        print(look.paint([(f"  {key:8} ", "faint"), (text, "text")]))
 
 
 def approve(args):

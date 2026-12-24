@@ -201,11 +201,12 @@ def check_approve_shows():
         before = log(here)
         r = bench.at_terminal(here, answer, "approve")
         assert r.returncode == 1 and log(here) == before, r
-    shown = approve(here, "a", "b")
-    for text in (here, "proj", "copilot", "m-9", "--allow 'a b'", r"look\x1b[2K\r\x07 \x9b1A \%sback \%s\nend" % ("u202e", "u200b"), r"make \x1b[8mhidden", r"\x1b]0;t\x07", "1234", "yes"):
+    # The colours are ours. What is left has none that came with a piece.
+    shown = re.sub(r"\x1b\[0(;[34]8;2;[0-9]+;[0-9]+;[0-9]+)*m", "", approve(here, "a", "b"))
+    for text in (here, "proj", "copilot", "m-9", "--allow 'a b'", r"look\x1b[2K\r\x07 \x9b1A \%sback \%s" % ("u202e", "u200b"), "\n           | end\n", r"make \x1b[8mhidden", r"\x1b]0;t\x07", "1234", "yes"):
         assert text in shown, (text, shown)
     assert not re.search(f"[\x00-\x09\x0b-\x1f\x7f-\x9f{BACK}{HIDDEN}]", shown), shown
-    fields = [l.split()[0] for l in shown.splitlines() if l.startswith("  ")]
+    fields = [l.split()[0] for l in shown.splitlines() if re.match("  [^ ]", l)]
     assert set(fields) == {"folder", "project", "agent", "model", "args", "brief", "check", "after", "filler", "timeout"} and len(fields) == 20, shown
     assert [(p["id"], p["approved"], p["state"]) for p in status(here)["pieces"]] == [("a", True, "waiting"), ("b", True, "waiting"), ("c", False, "proposed")]
     refused(here, "approve", "a", terminal=True)
