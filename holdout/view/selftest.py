@@ -2,7 +2,7 @@
 
 python3 holdout/view/selftest.py. It takes a second and starts nothing.
 """
-import os, re, sys
+import os, re, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eye import *
@@ -32,19 +32,26 @@ def swap(rows, a, b):
 
 
 engine = dict(running=False, pid=None, mode="hold", paused_until=None, problem="")
-status = dict(engine=engine, left=1, pieces=[dict(id=i, state=s, why=y) for i, s, y in (
+now = time.time()
+status = dict(engine=engine, left=1, low=False, pieces=[dict(id=i, state=s, why=y, started=now - 125, ended=now - 60 if s == "passed" else None) for i, s, y in (
     ("p", "passed", ""), ("w", "waiting", "on hold"), ("a", "asking", "question: which of the two colours shall it be"),
     ("r", "running", ""), ("c", "checking", ""))])
-GOOD = boxed("conductor · hold · 3 run · 1 left · no engine", "", "▌▲ a asking question: which of the two col…", "", "◐ r running",
-             "◓ c checking", "", "○ w waiting on hold", "", "● p passed", w=48)
+GOOD = boxed("conductor · hold · 3 run · 1 left · no engine", "", "▌▲ a asking question: which of the two col…", "", "◐ r running for 2m05s",
+             "◓ c checking for 2m", "", "○ w waiting on hold", "", "● p passed took 1m05s", w=48)
 GOOD = [r if "▲" not in r else "│▌▲ a asking question: which of the two colours"[:46] + "…│" for r in GOOD]
 
 both(judge_head, (GOOD, status), (swap(GOOD, "hold ·", "go ·"), status), (swap(GOOD, "3 run", "2 run"), status),
      (swap(GOOD, "1 left", "2 left"), status), (swap(GOOD, " · no engine", ""), status), (swap(GOOD, "conductor", "director"), status),
      (swap(GOOD, "no engine", "paused until 03:10"), status))
 both(judge_head, (swap(GOOD, "no engine", "no engine · paused until 03:10"), status), (GOOD, status), paused="03:10")
+both(judge_head, (swap(GOOD, "no engine", "no engine · low"), dict(status, low=True)), (GOOD, dict(status, low=True)), (swap(GOOD, "no engine", "no engine · low"), status),
+     (swap(GOOD, "3 run · 1 left · no engine", "no engine · 3 run · 1 left"), status))
+both(judge_head, (["conductor, hold, 3 run, 1 left, no engine"], status), (["conductor · hold · 3 run · 1 left · no engine"], status), plain=True)
+assert [time_of(t) for t in ("for 2h03m", "5s", "took 1h 03m", "at 22:41", "running", "")] == [(7380, 60), (5, 1), (3780, 60), None, None, None]
 both(judge_rows, (GOOD, status), (swap(GOOD, "▌", " "), status), (swap(GOOD, "│ ○", "│▌○"), status), (swap(GOOD, "▲", "○"), status),
-     (swap(GOOD, "r running", "r checking"), status), (swap(GOOD, "on hold", "on fire"), status), (swap(GOOD, "● p passed", ""), status),
+     (swap(GOOD, "r running", "r checking"), status), (swap(GOOD, "on hold", "on fire"), status), (swap(GOOD, "● p passed", ""), status), (swap(GOOD, "took 1m05s", ""), status),
+     (swap(GOOD, "1m05s", "1m07s"), status), (swap(GOOD, "for 2m05s", "for 1m55s"), status), (swap(GOOD, "for 2m05s", "for 2m08s"), status),
+     (swap(GOOD, "checking for 2m", "checking for 4m"), status), (swap(GOOD, "for 2m05s", "since late"), status),
      (swap(GOOD, "on hold", "on…"), status), (swap(GOOD, "…│", " │"), status), ([*GOOD[:5], GOOD[8], *GOOD[4:8], *GOOD[9:]], status),
      (GOOD[:4] + GOOD[5:], status), (GOOD[:6] + GOOD[2:3] + GOOD[6:], status))
 both(judge_rows, (GOOD[:9], status), (GOOD, dict(status, pieces=status["pieces"][::-1][:4])), ([], status), whole=False)
@@ -131,6 +138,8 @@ assert [c[0] for c in wide.grid[0]][:6] == ["色", "", "a", "\N{WOMAN}\N{ZERO WI
 a, b = see(good).grid, see(good + b"\x1b[6;3H" + rgb(BLUE).encode() + "◓".encode()).grid
 both(judge_quiet, (a, a, b"", []), (a, b, "\x1b[6;3H◓".encode(), []), (a, a, b"\x1b[?25l", []))
 both(judge_quiet, (a, b, "\x1b[6;3H◓".encode(), [(5, 2)]), (a, b, "\x1b[6;3H◓".encode(), [(6, 2)]), (a, a, b"\x1b[6;3Hr running", [(5, 2)]))
+c = see(good + b"\x1b[6;19H" + rgb((150, 150, 150)).encode() + b"6").grid
+both(judge_quiet, (a, c, b"\x1b[6;19H6", [], [(5, 18)]), (a, c, b"\x1b[6;19H6", [], [(5, 17)]), (a, c, b"\x1b[6;19HX", [], [(5, 18)]))
 
 runs = [("a", 1, 100.0, 200.0, "passed"), ("b", 1, 300.0, None, None)]
 report = dict(since=0.0, until=1000.0, busy=800.0, idle_with_work=150.0, idle_empty=50.0,

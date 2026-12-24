@@ -3,7 +3,7 @@
 A judge is a function from what was seen to a list of complaints. An empty list means that all is right, and selftest.py
 shows for each that it can say both. Nothing here comes from the program: only from docs/contract.md and docs/look.md.
 """
-import re, unicodedata
+import re, time, unicodedata
 
 GLOW, GROUND, CHOSEN = (184, 44, 255), (55, 13, 77), (50, 34, 77)
 TURN = [(168, 112, 255), (0, 176, 255), (255, 94, 135)]
@@ -29,12 +29,21 @@ def rows_of(lines):
     return out
 
 
-def head_of(lines):
-    """The parts of the first row, without the frame. The name is the first of them."""
+def head_of(lines, plain=False):
+    """The parts of the first row, without the frame. The name is the first of them. plain: as it stands in a pipe."""
     for l in lines[:2]:
         if "conductor" in l:
-            return [p.strip(" ─╭╮│▌") for p in l[l.index("conductor"):].split("·")]
+            return [p.strip(" ─╭╮│▌") for p in l[l.index("conductor"):].split("," if plain else "·")]
     return []
+
+
+def time_of(text):
+    """A length of time such as 5s, 2m05s or 1h 03m, with at most a word before it: its seconds and its smallest unit, else None."""
+    m = re.fullmatch(r"(?:[a-z]+ )?((?:\d+ ?[dhms] ?)+)", text)
+    if not m:
+        return None
+    parts = [(int(n), dict(d=86400, h=3600, m=60, s=1)[u]) for n, u in re.findall(r"(\d+) ?([dhms])", m[1])]
+    return sum(n * u for n, u in parts), min(u for _, u in parts)
 
 
 def chosen(lines):
@@ -54,10 +63,12 @@ def cells_of(text):
 
 # Judges of the text
 
-def judge_head(lines, status, paused=None):
-    s, e = head_of(lines), status["engine"]
+def judge_head(lines, status, paused=None, plain=False):
+    s, e = head_of(lines, plain), status["engine"]
     want = ["conductor", e["mode"], f"{sum(p['state'] in RUNS for p in status['pieces'])} run", f"{status['left']} left"]
-    bad = [f"the first row has no '{w}': {s}" for w in want if w not in s]
+    bad = [f"the first row does not begin with {want}: {s}"] if s[:4] != want else []
+    if ("low" in s) != status["low"]:
+        bad.append(f"low is {status['low']}, and the first row says {s}")
     if ("no engine" in s) == e["running"]:
         bad.append(f"the engine runs: {e['running']}, and the first row says {s}")
     if paused and f"paused until {paused}" not in s:
@@ -73,6 +84,17 @@ def judge_why(shown, why, room):
     if " ".join(shown.split()) == flat or room <= 3 and shown.endswith("…") and flat.startswith(text):
         return []
     return [f"it shows {shown!r} and not {why!r}"]
+
+
+def judge_time(shown, p, now, late=3):
+    """In place of a why: how long a piece has run, or how long it took. late: how old the picture may be, in seconds."""
+    got = time_of(shown)
+    if not got:
+        return [f"it is {p['state']} and shows {shown!r} and not a time"]
+    seconds, unit = got
+    want = (p["ended"] or now) - p["started"]
+    ok = want - unit - (0 if p["ended"] else late) <= seconds <= want + unit
+    return [] if ok else [f"it is {p['state']} for {want:.1f} s and shows {shown!r}"]
 
 
 def judge_rows(lines, status, whole=True):
@@ -94,7 +116,8 @@ def judge_rows(lines, status, whole=True):
         if not r["mark"] or r["mark"] not in MARKS[p["state"]][0]:
             bad.append(f"{r['id']} is {p['state']} and has the mark {r['mark']!r}")
         l = lines[r["y"]].rstrip().rstrip("│")
-        bad += [f"{r['id']}: {b}" for b in judge_why(r["why"], p["why"], len(l) - len(l.rstrip()))]
+        said = judge_why(r["why"], p["why"], len(l) - len(l.rstrip())) if p["why"] else judge_time(r["why"], p, time.time())
+        bad += [f"{r['id']}: {b}" for b in said]
     for a, b in zip(got, got[1:]):
         same, between = group.get(a["id"]) == group.get(b["id"]), lines[a["y"] + 1:b["y"]]
         if same and between:
@@ -365,14 +388,15 @@ def judge_no_colour(data):
     return [f"a colour: {c!r}" for c in Vt(200, 50).feed(data).palette[:3] + full[:3]]
 
 
-def judge_quiet(before, after, written, marks):
-    """marks: the places (y, x) that may turn. Nothing else changes, and nothing else is written."""
+def judge_quiet(before, after, written, marks, times=()):
+    """marks: the places (y, x) that may turn, times: those where a time counts, whose row may be drawn anew. Nothing else changes or is written."""
     moved = {(y, x) for y, (a, b) in enumerate(zip(before, after)) for x, (p, q) in enumerate(zip(a, b)) if p != q}
-    bad = [f"cells changed that are no turning mark: {sorted(moved - set(marks))[:5]}"] if moved - set(marks) else []
-    if not marks and written:
+    bad = [f"cells changed that are no turning mark: {sorted(moved - set(marks) - set(times))[:5]}"] if moved - set(marks) - set(times) else []
+    if not marks and not times and written:
         bad.append(f"{len(written)} bytes were written with nothing going on: {written[:60]!r}")
     text = Vt.TOKEN.sub(lambda m: m[0] if len(m[0]) == 1 else "", written.decode(errors="replace"))
-    if set(text) - set("◐◓◑◒\r\n"):
+    counts = {c[0] for y in {y for y, _ in times} for c in before[y]} | set("0123456789dhms " if times else "")
+    if set(text) - set("◐◓◑◒\r\n") - counts:
         bad.append(f"more than the mark was written: {text[:60]!r}")
     return bad
 
