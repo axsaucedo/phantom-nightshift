@@ -34,8 +34,9 @@ class Terminal:
         self.cells, self.x, self.y, self.ink, self.ground = [[Cell()] * self.w for _ in range(self.h)], 0, 0, None, None
 
     def resize(self, w, h):
+        # The text stays, as in a real terminal: a program that is told no new size draws nothing new.
+        self.cells = [(row + [Cell()] * w)[:w] for row in (self.cells + [[Cell()] * w] * h)[:h]]
         self.w, self.h = w, h
-        self.clear()
         size(self.fd, w, h)
 
     def type(self, text):
@@ -79,7 +80,8 @@ class Terminal:
 
     def wait(self, condition, what="the condition"):
         end = time.monotonic() + bench.LIMIT
-        while not condition():
+        # Not in the middle of a frame, as a terminal with synchronised output would not show it either.
+        while self.modes.get(2026) and self.code is None or not condition():
             if not self.read() and not condition():
                 raise AssertionError(f"it ended with {self.code} before {what}:\n{self.text()}\n{self.raw[-500:]!r}")
             if time.monotonic() > end:

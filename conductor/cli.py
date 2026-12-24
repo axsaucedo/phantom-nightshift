@@ -1,11 +1,12 @@
 """The commands. docs/contract.md says what each does."""
 import json, os, re, shlex, sys, time
 
-from conductor import log, look, pieces, report, rules
+from conductor import log, look, pieces, report, rules, screen
 from conductor.look import visible
 from conductor.pieces import need
 
-USAGE = """conductor add ID [-c DIR] [--agent NAME --model MODEL --brief TEXT | --brief-file FILE] [--args "..."] --check CMD
+USAGE = """conductor                          the screen
+conductor add ID [-c DIR] [--agent NAME --model MODEL --brief TEXT | --brief-file FILE] [--args "..."] --check CMD
               [--after A,B] [--project NAME] [--filler] [--timeout 2h]
 conductor add FILE.json | -        many pieces, all or none
 conductor rm ID...
@@ -189,6 +190,10 @@ def status(args):
     report.status(seen)
 
 
+def screen_(args):
+    screen.Screen(view).run() if screen.usable() else status([])
+
+
 def report_(args):
     report.report(args, Wrong)
 
@@ -197,13 +202,13 @@ def help_(args):
     print(USAGE)
 
 
-COMMANDS = {"add": add, "rm": rm, "approve": approve, "set": set_, "hold": hold, "go": go, "status": status, "report": report_, "help": help_, "--help": help_, "-h": help_}
+COMMANDS = {None: screen_, "add": add, "rm": rm, "approve": approve, "set": set_, "hold": hold, "go": go, "status": status, "report": report_, "help": help_, "--help": help_, "-h": help_}
 
 
 def main(args):
-    name = args[0] if args else "the screen"
+    name = args[0] if args else None
     try:
-        if name in ("the screen", "stop", "start", "run"):
+        if name in ("stop", "start", "run"):
             raise Wrong(f"{name} is not built yet")
         if name not in COMMANDS:
             raise Wrong(f"there is no command {name!r}: conductor help lists them")

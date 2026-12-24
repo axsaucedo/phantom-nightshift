@@ -46,8 +46,11 @@ def split(text, width):
 def wrap(text, width):
     rows = []
     while text:
-        # One letter at least, or a wide one in one cell would never end.
+        # One letter at least, or a wide one in one cell would never end. Between two words if there is a place for it.
         row = split(text, width)[0] or text[0]
+        space = row.rfind(" ") + 1
+        if len(row) < len(text) and space > len(row) // 2:
+            row = row[:space]
         rows.append(row)
         text = text[len(row):]
     return rows or [""]
