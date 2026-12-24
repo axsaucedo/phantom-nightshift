@@ -27,7 +27,7 @@ def check_torn_at_every_byte():
                     w.nothing_but(*ran)
             time.sleep(5 * TICK)  # now all of it is there but the newline
             w.nothing_but(*ran)
-            assert w.bytes().endswith(l[:-1]), "somebody else wrote to the log in between"
+            assert w.bytes().endswith(l[:-1]), "somebody acted on a line that was not finished: the log went on after it"
             w.append(l[-1:])
         grow(add_grown, TICK / 8)
         grow(ok_grown, 1.2 * TICK)
@@ -41,15 +41,17 @@ def check_torn_at_every_byte():
 def check_torn_before_the_start():
     """Intent 4. Source: own rule. An approval that was cut off anywhere is none, also not after the next line is written."""
     with World() as first:
-        first.add(first.piece("good", agent=None), first.piece("bad", agent=None))
+        # bad stands first: the start of good would cut the torn line off before anybody looked at bad.
+        first.add(first.piece("bad", agent=None), first.piece("good", agent=None))
         first.approve("good")
         first.approve("bad")
         *head, last = first.lines()
         head = b"".join(head)
         inside = last.index(digest(first.pieces()["bad"]).encode())
-        for cut in (1, inside + 32, inside + 64, len(last) - 2, len(last) - 1):
+        whole = len(last) - 1  # all but the newline
+        for cut, more in ((whole, False), (whole, True), (1, False), (inside + 32, False), (inside + 64, False), (whole - 1, False)):
             with World(head + last[:cut]) as w:
-                if cut == len(last) - 1:  # a command that appends must not finish the line either
+                if more:  # a command that appends must not finish the line either
                     w.add(first.piece("more", agent=None))
                 w.engine().only("good")  # its start is a line after the torn one
         with World(head + last) as w:
