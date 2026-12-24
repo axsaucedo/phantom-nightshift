@@ -34,5 +34,7 @@ def check_runner():
     assert every.returncode == 1 and "\n2 passed, 9 failed\n" in every.stdout, every.stdout
     assert "AssertionError: one is not two" in every.stdout and "No module named 'no_such_module'" in every.stdout
     assert "sources: make 2, ph 2, processes 0, exit status 0, spec 2, own rule 1\n6 of 7 have a source that is not us\n" in every.stdout, every.stdout
+    own = run("--own")
+    assert own.returncode == 1 and "\n1 passed, 5 failed\n" in own.stdout and "leaves" in own.stdout, own.stdout
     some = run("check_good")
     assert some.returncode == 0 and "\n2 passed, 0 failed\n" in some.stdout, some.stdout
