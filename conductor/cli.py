@@ -1,10 +1,12 @@
 """The commands. docs/contract.md says what each does."""
 import json, os, re, shlex, sys, time
 
-from conductor import log, pieces, rules
+from conductor import log, look, pieces, report, rules, screen
+from conductor.look import visible
 from conductor.pieces import need
 
-USAGE = """conductor add ID [-c DIR] [--agent NAME --model MODEL --brief TEXT | --brief-file FILE] [--args "..."] --check CMD
+USAGE = """conductor                          the screen
+conductor add ID [-c DIR] [--agent NAME --model MODEL --brief TEXT | --brief-file FILE] [--args "..."] --check CMD
               [--after A,B] [--project NAME] [--filler] [--timeout 2h]
 conductor add FILE.json | -        many pieces, all or none
 conductor rm ID...
@@ -12,18 +14,14 @@ conductor approve [ID...]          at a terminal
 conductor set [KEY=VALUE...]       at a terminal; without arguments it prints the settings
 conductor hold                     what runs finishes, nothing more starts
 conductor go                       at a terminal
-conductor status [--json]"""
+conductor status [--json]
+conductor report [--since 12h] [--json]"""
 OPTIONS = {"-c": "folder", "--brief-file": "brief-file", **{"--" + k: k for k in ("agent", "model", "args", "brief", "check", "after", "project", "timeout")}}
 UNITS = {"s": 1, "m": 60, "h": 3600}
 
 
 class Wrong(Exception):
     """A wrong use: exit status 2."""
-
-
-def visible(text):
-    """Control characters, and those that turn or hide text, as escapes."""
-    return "".join(c if c.isprintable() else c.encode("unicode_escape", "surrogatepass").decode() for c in str(text))
 
 
 def person(command):
@@ -105,18 +103,9 @@ def rm(args):
 
 
 def show(piece):
-    print(f"\n{piece['id']}")
-    for key in ("folder", "project", "agent", "model", "args", "brief", "check", "after", "filler", "timeout"):
-        value = piece[key]
-        if key == "args":
-            value = shlex.join(value)
-        elif key == "after":
-            value = ", ".join(value)
-        elif key == "filler":
-            value = "yes" if value else "no"
-        elif key == "timeout":
-            value = f"{value} s"
-        print(f"  {key:8} {visible('none' if value is None else value)}")
+    print("\n" + look.paint([(piece["id"], "text")]))
+    for key, text in look.fields(piece):
+        print(look.paint([(f"  {key:8} ", "faint"), (text, "text")]))
 
 
 def approve(args):
@@ -198,26 +187,28 @@ def status(args):
     if args:
         print(json.dumps(seen, ensure_ascii=False))
         return
-    engine = seen["engine"]
-    print(f"{engine['mode']}, {'the engine runs' if engine['running'] else 'no engine runs'}, {seen['left']} left{', low' if seen['low'] else ''}")
-    if engine["problem"]:
-        print(visible(engine["problem"]))
-    width = max((len(p["id"]) for p in seen["pieces"]), default=0)
-    for p in seen["pieces"]:
-        print(f"{p['id']:{width}}  {p['state']:8}  {visible(p['why'])}".rstrip())
+    report.status(seen)
+
+
+def screen_(args):
+    screen.Screen(view).run() if screen.usable() else status([])
+
+
+def report_(args):
+    report.report(args, Wrong)
 
 
 def help_(args):
     print(USAGE)
 
 
-COMMANDS = {"add": add, "rm": rm, "approve": approve, "set": set_, "hold": hold, "go": go, "status": status, "help": help_, "--help": help_, "-h": help_}
+COMMANDS = {None: screen_, "add": add, "rm": rm, "approve": approve, "set": set_, "hold": hold, "go": go, "status": status, "report": report_, "help": help_, "--help": help_, "-h": help_}
 
 
 def main(args):
-    name = args[0] if args else "the screen"
+    name = args[0] if args else None
     try:
-        if name in ("the screen", "stop", "start", "run", "report"):
+        if name in ("stop", "start", "run"):
             raise Wrong(f"{name} is not built yet")
         if name not in COMMANDS:
             raise Wrong(f"there is no command {name!r}: conductor help lists them")
