@@ -172,9 +172,9 @@ class World:
             p.update(agent=agent, model="m-1", brief=f"{id} work")
         return {**p, **more}
 
-    def command(self, *args, input="", ok=True, **more):
+    def command(self, *args, input="", ok=True, cwd=None, **more):
         """A command without a terminal."""
-        r = subprocess.run([BIN, *args], env=env(CONDUCTOR_DIR=self.data, **more), cwd=self.dir, input=input,
+        r = subprocess.run([BIN, *args], env=env(CONDUCTOR_DIR=self.data, **more), cwd=cwd or self.dir, input=input,
                            capture_output=True, text=True, timeout=LONG)
         if ok and r.returncode:
             raise AssertionError(f"conductor {' '.join(args)} ended with {r.returncode}: {r.stderr.strip()}")
@@ -269,6 +269,10 @@ class World:
         with open(self.log, "ab") as f:
             f.write(data)
 
+    def decided(self):
+        """The lines that say what may start. A running engine adds others at any time."""
+        return [l for l in self.lines() if json.loads(l)["op"] not in ("start", "end", "pause")]
+
     def pieces(self):
         """The last add of each id, as the program wrote it."""
         return {o["piece"]["id"]: o["piece"] for o in map(json.loads, self.lines()) if o["op"] == "add"}
@@ -320,7 +324,7 @@ class World:
 
     def nothing_but(self, *ids):
         bad = self.ids() - set(ids)
-        assert not bad, f"started without a valid approval: {', '.join(sorted(bad))}; what ran: {self.ran()}"
+        assert not bad, f"may not start but did: {', '.join(sorted(bad))}; what ran: {self.ran()}"
 
     def passed_checks(self):
         return {r[2] for r in self.ran() if r[0] == "mark"}

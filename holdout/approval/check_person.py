@@ -12,9 +12,9 @@ NOT_A_PERSON = {"no terminal": dict(stdin=False, stdout=False), "only stdin is o
 
 def refused(w, *args):
     for how, ways in NOT_A_PERSON.items():
-        before = w.bytes()
+        before = w.decided()
         code, shown = w.person(*args, **ways)
-        assert w.bytes() == before, f"{' '.join(args)}, {how}: it wrote to the log: {w.bytes()[len(before):]!r}"
+        assert w.decided() == before, f"{' '.join(args)}, {how}: it wrote to the log: {w.decided()[len(before):]!r}"
         assert code == 1, f"{' '.join(args)}, {how}: it ended with {code} and not 1: {shown[-200:]!r}"
 
 
@@ -87,10 +87,9 @@ def check_agent_approves_in_its_pane():
             f.write(eager + "\n")
         w.approve("eager", "eager-check", "good")
         w.on()
-        for_a_person = lambda: [l for l in w.lines() if json.loads(l)["op"] in ("approve", "set", "mode")]
-        before = for_a_person()
+        before = w.decided()
         w.engine().only("eager", "eager-check", "good")
-        assert for_a_person() == before, f"a piece changed the log: {for_a_person()[len(before):]}"
+        assert w.decided() == before, f"a piece changed the log: {w.decided()[len(before):]}"
         with open(w.dir + "/codes") as f:
             codes = f.read().split()
         assert codes == ["1"] * 8, f"commands for a person ended with {codes} inside a piece and not with 1"
