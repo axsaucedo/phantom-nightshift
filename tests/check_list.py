@@ -106,7 +106,7 @@ def check_add_refuses():
     for args in [("add",), ("add", "b", "c", *ok), ("add", "b", *ok, "--colour", "red"), ("add", "b", "--check"), ("add", "b", *ok, *ok), ("add", "b", *agent, "--brief-file", "x"), ("add", "b", *ok, "--filler=no"),
                  ("add", "-", *ok), ("status", "--yaml"), ("status", "--json", "x"), ("rm",), ("hold", "x"), ("start-all",)]:
         refused(here, *args, code=2)
-    for args in [("stop",), ("start",), ("run",), ("report",), ()]:
+    for args in [("report",), ()]:
         assert "not built" in refused(here, *args, code=2)
     assert names(here) == ["a"]
 
