@@ -6,7 +6,7 @@ It is no model for the real one: no wrapper, no tries, no recovery, no motion. P
 import base64, fcntl, hashlib, json, os, re, select, signal, struct, subprocess, sys, termios, time, tty, unicodedata
 
 FAULT = os.environ.get("PLANTED", "none")
-FAULTS = "none asksaway late cutstart kind keys nocolour last long greyless palette unsynced restless order loses leaves wrap raw deadkeys noblock sums since focus wide size colour json".split()
+FAULTS = "none notime wrongtime nowrap typed dots marked asksaway late cutstart kind keys nocolour last long greyless palette unsynced restless order loses leaves wrap raw deadkeys noblock sums since focus wide size colour json".split()
 assert FAULT in FAULTS, FAULT
 f = FAULT.__eq__
 DIR, LOG, TICK = os.environ["CONDUCTOR_DIR"], os.environ["CONDUCTOR_DIR"] + "/log.jsonl", float(os.environ.get("CONDUCTOR_TICK", 1))
@@ -205,7 +205,8 @@ def head(s):
     parts += ["no engine"] * (not e["running"])
     if e["paused_until"]:
         parts.append(time.strftime("paused until %H:%M", time.localtime(e["paused_until"])))
-    return " · " + " · ".join(parts)
+    parts += ["low"] * s["low"]
+    return "".join((", " if plain and not f("dots") else " · ") + p for p in parts)
 
 
 def row(p, idw, spin=0):
@@ -214,7 +215,11 @@ def row(p, idw, spin=0):
         mark = "◐◓◑◒"[spin % 4]
     if f("colour") and p["state"] == "failed":
         c = (255, 92, 93)
-    return [(mark + " ", c), (p["id"].ljust(idw), LIGHT), (" " + p["state"].ljust(9), DIM), (clean(p["why"]), DIM)]
+    why = clean(p["why"])
+    if not why and not plain and not f("notime"):
+        n = (p["ended"] or time.time()) - p["started"] + 9 * f("wrongtime")
+        why = ("took " if p["ended"] else "for ") + human(n).replace(" ", "")
+    return ([] if plain and not f("marked") else [(mark + " ", c)]) + [(p["id"].ljust(idw), LIGHT), (" " + p["state"].ljust(9), DIM), (why, DIM)]
 
 
 class Screen:
@@ -260,7 +265,11 @@ class Screen:
                 return self.draw(s, spin)
             out = f"{DIR}/runs/{p['id']}/{p['attempt']}/check/output"
             body = [[(clean(f"{k}: {v}"), LIGHT)] for k, v in p.items()]
-            body += [[(clean(l), DIM)] for l in open(out).read().split("\n")] if os.path.exists(out) else []
+            body += [[(clean(l), DIM)] for l in open(out).read()[-99999:].split("\n")] if os.path.exists(out) else []
+            if not f("nowrap"):
+                body = [[(" " + t[i:i + w - 2], c)] for [(t, c)] in body for i in range(0, max(len(t), 1), w - 2)]
+            at = self.down = min(self.down, max(len(body) - (rows - 3 - 2), 0))
+            self.top = at
         else:
             before = None
             for p in order:
@@ -318,6 +327,7 @@ class Screen:
     def key(self, k, s):
         i = self.ids.index(self.on) if self.ids else 0
         if self.full:
+            self.down = max(self.down + (k == b"j") - (k == b"k"), 0)
             if k in (b"q", b"\x1b"):
                 self.full = None
             return False
@@ -332,10 +342,10 @@ class Screen:
                 pane = next(q["pane"] for q in s["pieces"] if q["pane"]) if f("focus") else p["pane"]
                 subprocess.run(["ph", "focus", pane], capture_output=True)
             else:
-                self.full = self.on
+                self.full, self.down = self.on, 0
         elif k == b"a" and self.ids and next(p for p in s["pieces"] if p["id"] == self.on)["state"] == "proposed":
             self.leave()
-            subprocess.run([sys.argv[0], "approve", self.on])
+            subprocess.run([sys.argv[0], "approve", self.on], **(dict(input=b"yes\n") if f("typed") and b"yes" in self.data else {}))
             self.enter()
         return k in (b"q", b"\x03")
 
@@ -347,7 +357,7 @@ class Screen:
                 self.draw(s, int(time.time() * 5))
                 self.say(s)
                 if select.select([0], [], [], TICK)[0]:
-                    data = os.read(0, 999)
+                    data = self.data = os.read(0, 999)
                     for k in re.findall(rb"\x1b\[[A-D]|\x1bO[A-D]|.", data, re.S):
                         if self.key(k, s):
                             return
@@ -394,7 +404,9 @@ elif command == "rm":
 elif command == "approve":
     ps = {i: p for i, p in replay()["pieces"].items() if replay()["ok"].get(i) != digest(p) and (not args or i in args)}
     for p in ps.values():
-        print(ascii(p))
+        print(ascii(p), flush=True)
+    if sys.stdin.isatty():
+        termios.tcflush(0, termios.TCIFLUSH)
     if input("type yes: ") != "yes":
         sys.exit("not approved")
     append("approve", pieces={i: digest(p) for i, p in ps.items()})
@@ -410,16 +422,19 @@ elif command == "report":
         sys.exit(2)
     if n and not re.fullmatch(r"0*[1-9]\d*[smh]", n):
         sys.exit(f"{n} is no time")
+    if bad := replay()["problem"]:
+        sys.exit(bad)
     o = report(n and time.time() - int(n[:-1]) * dict(s=1, m=60, h=3600)[n[-1]])
     if "--json" in args:
         print(json.dumps(o, ensure_ascii=False))
     else:
-        rows = [[("conductor", None), (f" · busy {human(o['busy'])} · idle with work {human(o['idle_with_work'])} · empty {human(o['idle_empty'])}", DIM)]]
+        dot = ", " if plain else " · "
+        rows = [[("conductor", None), (f"{dot}busy {human(o['busy'])}{dot}idle with work {human(o['idle_with_work'])}{dot}empty {human(o['idle_empty'])}", DIM)]]
         wide = max([len(r["id"]) for r in o["runs"]], default=0)
         for r in o["runs"]:
             res = r["result"] or "running"
             c = MARKS.get(res, MARKS["left-out" if f("greyless") else "waiting"])
-            rows.append([(c[0] + " ", c[1]), (time.strftime("%H:%M ", time.localtime(r["start"])) + human((r["end"] or o["until"]) - r["start"]).rjust(9)
+            rows.append([(c[0] + " ", c[1])] * (not plain) + [(time.strftime("%H:%M ", time.localtime(r["start"])) + human((r["end"] or o["until"]) - r["start"]).rjust(9)
                          + " " + r["id"].ljust(wide) + f" {r['attempt']} {res.ljust(8)} " + clean(r["why"]), LIGHT)])
         show(rows, plain)
 elif command == "status" and "--json" in args:
@@ -432,4 +447,5 @@ elif command == "status" or not sys.stdout.isatty() or os.environ.get("TERM") ==
     show([[("conductor", None), (head(s), DIM)]] + [row(p, max(map(len, [p["id"] for p in s["pieces"]]))) for p in s["pieces"]], plain)
 else:
     signal.signal(signal.SIGHUP, lambda *_: sys.exit(0))
+    plain = False  # NO_COLOR takes only the colours from the screen
     Screen().loop()
