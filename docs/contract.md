@@ -123,7 +123,7 @@ The other commands are for the shell. Without a terminal, or with `TERM=dumb`, `
 
 Text that comes from a piece, an agent or a check is shown here, in `status` and in `report` with its control and turning characters as escapes.
 
-While a piece asks, the pane of the screen is `blocked` in ph, kind `question`, with the message `ID asks: QUESTION`, and `, N more ask` behind it if there are others. It is the first of them in the list, and QUESTION is its `why`. ph drops a message with a control character or a very long one, so it is cut at 200 letters. While approved work is low it is `blocked`, kind `question`, with `N left`. Asking goes before low. Else the pane says `none`. When the screen ends the terminal is as it was before.
+While a piece asks, the pane of the screen is `blocked` in ph, kind `question`, with the message `ID asks: QUESTION`, and `, N more ask` behind it if there are others. It is the first of them in the list, and QUESTION is its `why`. ph drops a message with a control character or a very long one, so it is cut at 200 letters. While approved work is low it is `blocked`, kind `question`, with `N left`. Asking goes before low. Else the pane says `none`. When the screen ends it sets its state to `none`, and the terminal is as it was before. In the full view of a piece long lines are wrapped, so nothing is lost.
 
 ## `status` and `report` for a person
 
