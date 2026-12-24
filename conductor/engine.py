@@ -79,6 +79,10 @@ def living(folder):
     return found
 
 
+# Words in 'over' that end the attempt without a look at a check.
+ENDS = {"limit": ("limit", "the plan's limit was reached"), "stopped": ("stopped", "stopped"), "taken": ("cut-off", "its name was taken by another pane")}
+
+
 def give_up(job, why):
     """Ends a job that has not begun, for good: a wrapper that comes late finds 'over'. False if one was faster."""
     put(job + "/over", why)
@@ -115,7 +119,7 @@ def close(job, panes):
     """Closes the pane that a killed wrapper left behind; the others close by themselves. True if it was there."""
     name = pane(job)
     there = panes and name in panes and ph.program(name)
-    if there and there[0][-1:] == [job]:
+    if there and there[0][-1] == job:
         ph.call("close", name)
         return True
 
@@ -161,7 +165,7 @@ def begin(id, entry, job, state, panes, now):
         over = "stopped"
     if not over and panes and pane(job) in panes:
         there = ph.program(pane(job))
-        if there and there[0][-1:] == [job]:
+        if there and there[0][-1] == job:
             if there[1]:
                 close(job, panes)
             return None
@@ -170,9 +174,7 @@ def begin(id, entry, job, state, panes, now):
             return None
         over = "taken"
     if over:
-        if give_up(job, over):
-            return ("cut-off", f"a pane named {pane(job)} is there already") if over == "taken" else ("stopped", "stopped before it began")
-        return None
+        return ENDS[over] if give_up(job, over) else None
     if panes is not None:
         open_pane(id, entry, job)
     return None
@@ -215,10 +217,10 @@ def advance(id, entry, state, panes, now, quiet):
             return None
         if close(job, panes):
             return None
-        how = ended(job)["why"]
+        how, over = ended(job)["why"], read(job + "/over")
+        if over in ENDS:
+            return ENDS[over]
         if name == "agent":
-            if read(job + "/over") == "limit":
-                return "limit", "the plan's limit was reached"
             cut = how == "hangup"
         elif how in ("itself", "time"):
             return judge(entry, folder, job, cut)

@@ -39,6 +39,6 @@ def program(name):
     sock = os.environ.get("PH_SOCK") or os.path.expanduser("~/.ph/ph.sock")
     try:
         tabs = json.loads(json.loads(call("do", sock, '{"op":"state"}'))["text"])["tabs"] or []
-        return next(((p["argv"] or [], bool(p["exit"])) for t in tabs for p in t["panes"] if p["name"] == name), None)
+        return next(((p["argv"] or [""], bool(p["exit"])) for t in tabs for p in t["panes"] if p["name"] == name), None)
     except (KeyError, TypeError, json.JSONDecodeError):
         raise ValueError("no answer from ph that can be read") from None
