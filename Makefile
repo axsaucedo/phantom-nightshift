@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup run test
+.PHONY: help setup run test lint
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -15,3 +15,6 @@ run: ## open the screen
 
 test: ## run the checks, or some: make test T="order bench"
 	@python3 tests/run.py $(T)
+
+lint: ## forbidden dependencies, dashes and quotes, files that do not compile
+	@python3 tests/lint.py
