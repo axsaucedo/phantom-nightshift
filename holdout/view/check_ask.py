@@ -35,6 +35,23 @@ def check_blocked_while_a_piece_asks():
         s.agrees()
 
 
+def check_long_question():
+    """Intent 9. Source: ph. A question too long for a message is cut at 200 letters, so that ph takes it, with wide ones too."""
+    for letter in ("abcdefghi ", "\N{CJK UNIFIED IDEOGRAPH-8272}"):
+        with World() as w, Screen(w) as s:
+            w.add(w.piece("asks"))
+            behave(w, "asks", "which " + (letter * 300)[:300])
+            w.approve()
+            w.on("low=0")
+            w.engine()
+            reach(w, {"asks": "asking"})
+            full = "asks asks: " + w.status()["pieces"][0]["why"]
+            got = s.state("the screen is blocked", "blocked")["message"]
+            assert len(full) > 200, f"the why is {full!r}, so this check tests nothing"
+            assert 195 <= len(got) <= 200 and full.startswith(got.removesuffix("…")), f"ph has {len(got)} letters: {got!r}"
+            s.agrees()
+
+
 def check_told_when_work_is_low():
     """Intent 12. Source: ph. ph ls has the screen blocked with 'N left' while approved work is low; a question goes before it."""
     with World() as w, Screen(w) as s:
@@ -47,7 +64,8 @@ def check_told_when_work_is_low():
         s.agrees("three are left", extra=lambda l, st: [] if "3 left" in head_of(l) else ["not three"])
         s.state("three left are not fewer than three", "none")
         w.must("set", "low=4")
-        s.state("three left are fewer than four", "blocked", "3 left")
+        p = s.state("three left are fewer than four", "blocked", "3 left")
+        assert p["kind"] == "question", f"the kind for low work is {p['kind']!r}"
         w.approve("wait-3")
         s.state("four are left", "none")
         w.command("rm", "wait-1", "wait-2")
