@@ -1,4 +1,4 @@
-# Proposed plan
+# Plan
 
 Five phases on branches of their own, merged one by one. `docs/contract.md` says what the program does from outside; builders and holdout writers both work from it. At most two workers at once: one that builds, one that writes holdouts.
 
