@@ -148,6 +148,36 @@ def check_project_and_folder():
     assert got == {"a": ("Main", "/Main"), "b": ("Main", "/side"), "c": ("Main", "/Main/deep/er"), "d": ("Main", "/Main/deep"), "e": (os.path.basename(here), "")}, got
 
 
+def check_hash():
+    """Intent 4. Source: spec. The hash in the log is the SHA-256 of the piece as JSON with sorted keys, no spaces and UTF-8 not escaped, worked out here."""
+    here = bench.place()
+    do(here, "add", "a", "--check", 'echo \xe9 "\\', "--agent", "claude", "--model", "m-1", "--brief", "one\n\ttwo", "--timeout", "90s")
+    approve(here)
+    added, approved = lines(here)
+    assert set(added) == {"t", "op", "piece"} and set(approved) == {"t", "op", "pieces"} and approved["op"] == "approve"
+    # Written out by hand, so that the order and the signs do not rest on Python's json alone.
+    text = (r'{"after":[],"agent":"claude","args":[],"brief":"one\n\ttwo","check":"echo %s \"\\","filler":false,"folder":"%s","id":"a","model":"m-1","project":"%s","timeout":90}'
+            % ("\xe9", here, os.path.basename(here)))
+    assert approved["pieces"] == {"a": digest(added["piece"])} == {"a": hashlib.sha256(text.encode()).hexdigest()}, (added, text)
+
+
+def check_replace():
+    """Intent 4. Source: own rule. Adding an id again keeps its place and drops its approval and what it did, also with the same content; one that runs is not replaced or taken out."""
+    here = bench.place()
+    do(here, "add", "-", stdin=json.dumps([{"id": x, "check": "true"} for x in "abc"]))
+    approve(here)
+    a, b = (lines(here)[i]["piece"] for i in (0, 1))
+    plant(here, {"op": "start", "id": "a", "attempt": 1, "hash": digest(a)}, {"op": "end", "id": "a", "attempt": 1, "result": "passed", "why": ""},
+          {"op": "start", "id": "b", "attempt": 1, "hash": digest(b)})
+    assert [(p["state"], p["pane"]) for p in status(here)["pieces"]] == [("passed", None), ("running", "b-1"), ("waiting", None)]
+    for args in ("add", "b", "--check", "true"), ("rm", "b"), ("rm", "c", "b"):
+        refused(here, *args)
+    do(here, "add", "a", "--check", "true")
+    do(here, "add", "c", "--check", "false", "--after", "a")
+    assert [(p["id"], p["state"], p["attempt"]) for p in status(here)["pieces"]] == [("a", "proposed", None), ("b", "running", 1), ("c", "proposed", None)]
+    refused(here, "add", "a", "--check", "true", "--after", "c")
+
+
 def check_rm():
     """Intent 1. Source: own rule. rm takes out all or none, and not a piece that another waits for unless both are named, in any order."""
     here = bench.place()
@@ -159,3 +189,40 @@ def check_rm():
     do(here, "rm", "a")
     do(here, "add", "a", "--check", "true", "--after", "d")
     assert names(here) == ["d", "a"]
+
+
+def check_approve_shows():
+    """Intent 4. Source: own rule. approve shows every field of the proposed pieces, with escapes for what a terminal would act on or hide, and approves only those named, only for 'yes'."""
+    here = bench.place()
+    nasty = f"look\x1b[2K\r\x07 \x9b1A {BACK}back {HIDDEN}\nend"
+    piece = {"id": "a", "check": "make \x1b[8mhidden", "agent": "copilot", "model": "m-9", "brief": nasty, "args": ["--allow", "a b", "\x1b]0;t\x07"], "project": "proj", "timeout": 1234, "filler": True}
+    do(here, "add", "-", stdin=json.dumps([piece, {"id": "b", "check": "true", "after": ["a"]}, {"id": "c", "check": "true"}]))
+    for answer in "no", "", "y", "yes please", "YES":
+        before = log(here)
+        r = bench.at_terminal(here, answer, "approve")
+        assert r.returncode == 1 and log(here) == before, r
+    shown = approve(here, "a", "b")
+    for text in (here, "proj", "copilot", "m-9", "--allow 'a b'", r"look\x1b[2K\r\x07 \x9b1A \%sback \%s\nend" % ("u202e", "u200b"), r"make \x1b[8mhidden", r"\x1b]0;t\x07", "1234", "yes"):
+        assert text in shown, (text, shown)
+    assert not re.search(f"[\x00-\x09\x0b-\x1f\x7f-\x9f{BACK}{HIDDEN}]", shown), shown
+    fields = [l.split()[0] for l in shown.splitlines() if l.startswith("  ")]
+    assert set(fields) == {"folder", "project", "agent", "model", "args", "brief", "check", "after", "filler", "timeout"} and len(fields) == 20, shown
+    assert [(p["id"], p["approved"], p["state"]) for p in status(here)["pieces"]] == [("a", True, "waiting"), ("b", True, "waiting"), ("c", False, "proposed")]
+    refused(here, "approve", "a", terminal=True)
+    refused(here, "approve", "x", terminal=True)
+    approve(here)
+    refused(here, "approve", terminal=True)
+
+
+def check_approve_only_what_was_shown():
+    """Intent 4. Source: own rule. A piece that is changed, taken out or added while the question is open is not approved; the others are."""
+    here = bench.place()
+    do(here, "add", "-", stdin=json.dumps([{"id": x, "check": "true"} for x in "abc"]))
+
+    def meanwhile():
+        do(here, "add", "b", "--check", "false")
+        do(here, "rm", "c")
+        do(here, "add", "d", "--check", "true")
+    r = bench.at_terminal(here, "yes", "approve", meanwhile=meanwhile)
+    assert r.returncode == 1 and "b, c" in r.stdout.splitlines()[-1], r
+    assert {id: p["approved"] for id, p in rows(here).items()} == {"a": True, "b": False, "d": False}

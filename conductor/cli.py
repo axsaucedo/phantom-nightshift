@@ -8,6 +8,7 @@ USAGE = """conductor add ID [-c DIR] [--agent NAME --model MODEL --brief TEXT | 
               [--after A,B] [--project NAME] [--filler] [--timeout 2h]
 conductor add FILE.json | -        many pieces, all or none
 conductor rm ID...
+conductor approve [ID...]          at a terminal
 conductor hold                     what runs finishes, nothing more starts
 conductor status [--json]"""
 OPTIONS = {"-c": "folder", "--brief-file": "brief-file", **{"--" + k: k for k in ("agent", "model", "args", "brief", "check", "after", "project", "timeout")}}
@@ -21,6 +22,10 @@ class Wrong(Exception):
 def visible(text):
     """Control characters, and those that turn or hide text, as escapes."""
     return "".join(c if c.isprintable() else c.encode("unicode_escape", "surrogatepass").decode() for c in str(text))
+
+
+def person(command):
+    need("CONDUCTOR_PIECE" not in os.environ and sys.stdin.isatty() and sys.stdout.isatty(), f"only a person at a terminal may do this: type 'conductor {command}' there yourself")
 
 
 def none(args):
@@ -97,6 +102,46 @@ def rm(args):
     print(f"took out {', '.join(args)}")
 
 
+def show(piece):
+    print(f"\n{piece['id']}")
+    for key in ("folder", "project", "agent", "model", "args", "brief", "check", "after", "filler", "timeout"):
+        value = piece[key]
+        if key == "args":
+            value = shlex.join(value)
+        elif key == "after":
+            value = ", ".join(value)
+        elif key == "filler":
+            value = "yes" if value else "no"
+        elif key == "timeout":
+            value = f"{value} s"
+        print(f"  {key:8} {visible('none' if value is None else value)}")
+
+
+def approve(args):
+    person("approve")
+    state, problem = log.read()
+    need(not problem, problem)
+    for id in args:
+        need(id in state["pieces"], f"there is no piece {id}")
+        need(not state["pieces"][id]["approved"], f"{id} is approved already")
+    shown = {id: e["hash"] for id, e in state["pieces"].items() if not e["approved"] and (not args or id in args)}
+    need(shown, "there is nothing to approve")
+    for id in shown:
+        show(state["pieces"][id]["piece"])
+    print(f"\nType yes to approve {len(shown)}: ", end="", flush=True)
+    need(sys.stdin.readline().strip() == "yes", "nothing was approved")
+    changed = []
+
+    def decide(state):
+        now = {id: e["hash"] for id, e in state["pieces"].items()}
+        changed.extend(id for id in shown if now.get(id) != shown[id])
+        same = {id: digest for id, digest in shown.items() if id not in changed}
+        return [{"op": "approve", "pieces": same}] if same else []
+    log.change(decide)
+    need(not changed, f"not approved, since they changed while you read: {', '.join(changed)}")
+    print(f"approved {', '.join(shown)}")
+
+
 def hold(args):
     none(args)
     log.change(lambda state: [{"op": "mode", "mode": "hold"}], broken=True)
@@ -139,7 +184,7 @@ def help_(args):
     print(USAGE)
 
 
-COMMANDS = {"add": add, "rm": rm, "hold": hold, "status": status, "help": help_, "--help": help_, "-h": help_}
+COMMANDS = {"add": add, "rm": rm, "approve": approve, "hold": hold, "status": status, "help": help_, "--help": help_, "-h": help_}
 
 
 def main(args):
