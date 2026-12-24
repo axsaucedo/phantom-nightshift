@@ -176,9 +176,9 @@ class Tty:
     def __exit__(self, *_):
         if self.p.poll() is None:
             self.p.kill()
-        self.p.wait()
-        os.close(self.master)
+        os.close(self.master)  # first, since on macOS a killed program does not end while its output is unread
         os.close(self.slave)
+        self.p.wait()
 
     def read(self, wait=0.1):
         while select.select([self.master], [], [], wait)[0]:
