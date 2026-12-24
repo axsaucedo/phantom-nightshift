@@ -92,6 +92,25 @@ def check_add_one():
     assert rows(here)["d"]["timeout"] == 7200
 
 
+def check_add_refuses():
+    """Intent 1. Source: exit status. Each piece that the contract does not allow is refused in one line, with the log unchanged."""
+    here = bench.place()
+    do(here, "add", "a", "--check", "true")
+    ok, agent = ("--check", "true"), ("--check", "true", "--agent", "claude", "--model", "m-1", "--brief", "x")
+    for args in [("p7", *ok), ("A", *ok), ("7a", *ok), ("a_b", *ok), ("x" * 41, *ok), ("", *ok), ("b\nc", *ok), ("b",), ("b", "--check", " "),
+                 ("b", *ok, "-c", "nowhere"), ("b", *ok, "-c", "data/log.jsonl"), ("b", *ok, "--after", "c"), ("b", *ok, "--after", "b"), ("b", *ok, "--after", "a,a"), ("b", *ok, "--after", ""),
+                 ("b", *ok, "--timeout", "90"), ("b", *ok, "--timeout", "0s"), ("b", *ok, "--timeout", "1d"), ("b", *ok, "--project", ""), ("b", *ok, "--brief", "x"), ("b", *ok, "--model", "m-1"), ("b", *ok, "--args", "x"),
+                 ("b", *agent[:4]), ("b", *agent[:6]), ("b", *agent[:4], "--brief", "x"), ("b", *agent[:5], "opus", *agent[6:]), ("b", *ok, "--agent", "gemini", *agent[4:]),
+                 ("b", *agent, "--args", "'open"), ("b", *agent[:6], "--brief-file", "nowhere"), ("a", *ok, "--after", "a"), ("nowhere.json",)]:
+        refused(here, "add", *args)
+    for args in [("add",), ("add", "b", "c", *ok), ("add", "b", *ok, "--colour", "red"), ("add", "b", "--check"), ("add", "b", *ok, *ok), ("add", "b", *agent, "--brief-file", "x"), ("add", "b", *ok, "--filler=no"),
+                 ("add", "-", *ok), ("status", "--yaml"), ("status", "--json", "x"), ("rm",), ("hold", "x"), ("start-all",)]:
+        refused(here, *args, code=2)
+    for args in [("stop",), ("start",), ("run",), ("report",), ()]:
+        assert "not built" in refused(here, *args, code=2)
+    assert names(here) == ["a"]
+
+
 def check_add_many():
     """Intent 14. Source: own rule. A list from a file or stdin comes in whole and in order, or not at all; what status --json gives can be given back."""
     here = bench.place()
@@ -127,3 +146,16 @@ def check_project_and_folder():
         do(here, "add", id, "--check", "true", "-c", folder)
     got = {id: (p["project"], p["folder"].removeprefix(here)) for id, p in rows(here).items()}
     assert got == {"a": ("Main", "/Main"), "b": ("Main", "/side"), "c": ("Main", "/Main/deep/er"), "d": ("Main", "/Main/deep"), "e": (os.path.basename(here), "")}, got
+
+
+def check_rm():
+    """Intent 1. Source: own rule. rm takes out all or none, and not a piece that another waits for unless both are named, in any order."""
+    here = bench.place()
+    do(here, "add", "-", stdin=json.dumps([{"id": "a", "check": "true"}, {"id": "b", "check": "true", "after": ["a"]}, {"id": "c", "check": "true", "after": ["b"]}, {"id": "d", "check": "true"}]))
+    for args in ("a",), ("d", "a"), ("a", "b"), ("d", "x"), ("a", "c"):
+        refused(here, "rm", *args)
+    do(here, "rm", "b", "c")
+    assert names(here) == ["a", "d"] and [l["id"] for l in lines(here)[4:]] == ["c", "b"]
+    do(here, "rm", "a")
+    do(here, "add", "a", "--check", "true", "--after", "d")
+    assert names(here) == ["d", "a"]

@@ -7,6 +7,7 @@ from conductor.pieces import need
 USAGE = """conductor add ID [-c DIR] [--agent NAME --model MODEL --brief TEXT | --brief-file FILE] [--args "..."] --check CMD
               [--after A,B] [--project NAME] [--filler] [--timeout 2h]
 conductor add FILE.json | -        many pieces, all or none
+conductor rm ID...
 conductor hold                     what runs finishes, nothing more starts
 conductor status [--json]"""
 OPTIONS = {"-c": "folder", "--brief-file": "brief-file", **{"--" + k: k for k in ("agent", "model", "args", "brief", "check", "after", "project", "timeout")}}
@@ -83,6 +84,19 @@ def add(args):
     print(f"added {', '.join(ids)}, to be approved")
 
 
+def rm(args):
+    if not args:
+        raise Wrong("rm needs an ID")
+
+    def decide(state):
+        for id in args:
+            need(id in state["pieces"], f"there is no piece {id}")
+        # From the bottom, so that what waits goes before what it waits for.
+        return [{"op": "rm", "id": id} for id in reversed(state["pieces"]) if id in args]
+    log.change(decide)
+    print(f"took out {', '.join(args)}")
+
+
 def hold(args):
     none(args)
     log.change(lambda state: [{"op": "mode", "mode": "hold"}], broken=True)
@@ -125,7 +139,7 @@ def help_(args):
     print(USAGE)
 
 
-COMMANDS = {"add": add, "hold": hold, "status": status, "help": help_, "--help": help_, "-h": help_}
+COMMANDS = {"add": add, "rm": rm, "hold": hold, "status": status, "help": help_, "--help": help_, "-h": help_}
 
 
 def main(args):
