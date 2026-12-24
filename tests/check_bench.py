@@ -94,10 +94,11 @@ def check_running_a_program():
     bench.CONDUCTOR = here + "/conductor"
     with open(bench.CONDUCTOR, "w") as f:
         f.write("""#!/bin/sh
+trap "" HUP
 [ -t 0 ] && [ -t 1 ] && echo terminal
 read answer
 echo "$1 $answer in $CONDUCTOR_DIR"
-(trap "" HUP; cd /; exec /bin/sh -c 'sleep 600; : conductor') 9> "$CONDUCTOR_DIR.lock" > /dev/null 2>&1 < /dev/null &
+(cd /; exec /bin/sh -c 'sleep 600; : conductor') 9> "$CONDUCTOR_DIR.lock" > /dev/null 2>&1 < /dev/null &
 exit 5
 """)
     os.chmod(bench.CONDUCTOR, 0o700)
