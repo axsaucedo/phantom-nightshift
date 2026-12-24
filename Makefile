@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup run test lint
+.PHONY: help setup run test lint count
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -18,3 +18,6 @@ test: ## run the checks, or some: make test T="order bench"
 
 lint: ## forbidden dependencies, dashes and quotes, files that do not compile
 	@python3 tests/lint.py
+
+count: ## commits and lines of the product, its checks and the records
+	@python3 tests/count.py
