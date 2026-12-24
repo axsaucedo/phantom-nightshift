@@ -381,8 +381,12 @@ elif command == "set":
 elif command in ("hold", "stop", "go"):
     append("mode", mode=command)
 elif command == "report":
-    n = args[args.index("--since") + 1] if "--since" in args else ""
-    if n and not re.fullmatch(r"\d+[smh]", n):
+    args = [x for a in args for x in (a.split("=", 1) if a.startswith("--since=") else [a])]
+    n = args.pop(args.index("--since") + 1) if "--since" in args[:-1] else ""
+    if set(args) - {"--json", "--since"} or not n and "--since" in args:
+        print("a wrong use", file=sys.stderr)
+        sys.exit(2)
+    if n and not re.fullmatch(r"0*[1-9]\d*[smh]", n):
         sys.exit(f"{n} is no time")
     o = report(n and time.time() - int(n[:-1]) * dict(s=1, m=60, h=3600)[n[-1]])
     if "--json" in args:
