@@ -11,7 +11,7 @@ def in_colour(w, **where):
     with Tty(w, **where) as t:
         def judge(vt):
             s = w.status()
-            return judge_head(vt.lines(), s) + judge_rows(vt.lines(), s) + judge_colours(vt, in_ph)
+            return judge_head(vt.lines(), s) + judge_rows(vt.lines(), s) + judge_stream(vt)[:2] + judge_colours(vt, in_ph)
         t.until("the list in its colours", judge)
         t.key(b"jj")
         t.until("the third row is selected", lambda vt: [] if (r := rows_of(vt.lines())) and r[2:] and r[2]["chosen"] else ["it is not"])

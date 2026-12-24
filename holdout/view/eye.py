@@ -217,7 +217,7 @@ class Vt:
         elif end == "d":
             self.y = min(one, self.h) - 1
         elif end in "JKX":
-            x = min(self.x, self.w)
+            x = min(self.x, self.w - 1)  # after the last column the cursor still stands on it
             a, b = (x, x + one) if end == "X" else (x if n[0] == 0 else 0, x + 1 if n[0] == 1 else self.w)
             self.grid[self.y][a:b] = self.blank()[a:b]
             for y in range(self.h) if end == "J" else ():
