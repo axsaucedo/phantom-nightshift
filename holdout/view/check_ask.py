@@ -95,7 +95,7 @@ def check_how_much_is_left():
             s = w.status()
             assert (s["left"], s["low"]) == (left, low), f"left and low are {s['left']}, {s['low']} and not {left}, {low}"
             text = w.command("status").stdout.split("\n")
-            right(judge_head(text, s), "status for a person")
+            right(judge_head(text, s, plain=True), "status for a person")
         says(0, False)
         w.approve("p-0", "p-1", "p-2", "behind")
         says(4, False)

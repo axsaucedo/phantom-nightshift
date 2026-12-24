@@ -36,9 +36,25 @@ def check_colours_without_ph():
         in_colour(w)
 
 
+def ticks(vt):
+    """The letters that may be written while a time counts: those of its row."""
+    rows = {y for y, _ in ticking(vt)}
+    return {c[0] for y in rows for c in vt.grid[y]} | set("0123456789dhms") if rows else set()
+
+
 def turning(vt):
     return [(r["y"], x) for r in rows_of(vt.lines()) if r["state"] in ("running", "checking")
             for x, c in enumerate(vt.grid[r["y"]]) if c[0] and c[0] in "◐◓◑◒"]
+
+
+def ticking(vt):
+    """The places at which the time of a piece that runs stands, in the room of the why."""
+    lines, out = vt.lines(), []
+    for r in rows_of(lines):
+        if r["state"] in ("running", "checking"):
+            cells = "".join(c[0] or "\0" for c in vt.grid[r["y"]])
+            out += [(r["y"], x) for x in range(cells.index(r["state"], cells.index(r["id"]) + len(r["id"])) + len(r["state"]), vt.w - 1)]
+    return out
 
 
 def settle(t, w):
@@ -49,7 +65,7 @@ def settle(t, w):
         at = len(t.data)
         time.sleep(1.5)
         vt = t.vt() if t.read() else None
-        if vt and not vt.modes.get("2026") and not (set(Vt.TOKEN.sub(lambda m: m[0] if len(m[0]) == 1 else "", t.data[at:].decode(errors="replace"))) - set("◐◓◑◒")):
+        if vt and not vt.modes.get("2026") and not (set(Vt.TOKEN.sub(lambda m: m[0] if len(m[0]) == 1 else "", t.data[at:].decode(errors="replace"))) - set("◐◓◑◒") - ticks(vt)):
             return vt
     raise TimeoutError("the screen never comes to rest")
 
@@ -67,7 +83,7 @@ def check_nothing_is_drawn_for_nothing():
 
 
 def check_only_the_mark_turns():
-    """Intent 9. Source: own rule. While a piece runs only its mark is written: it turns, and not faster than it should."""
+    """Intent 9. Source: own rule. While a piece runs only its mark and its time are written: the mark turns, and not faster than it should."""
     with World() as w:
         w.add(w.piece("works"), w.piece("still", agent=None))
         behave(w, "works")
@@ -81,7 +97,7 @@ def check_only_the_mark_turns():
             t.read()
             after = t.until("a whole frame", lambda vt: [])
             took = time.time() - began
-            right(judge_quiet(before.grid, after.grid, t.data[at:], turning(before)))
+            right(judge_quiet(before.grid, after.grid, t.data[at:], turning(before), ticking(before)))
             steps = [c for c in t.data[at:].decode(errors="replace") if c in "◐◓◑◒"]
             assert len(set(steps)) > 1, f"the mark does not turn: {steps}"
             assert len(steps) <= 7.5 * took, f"{len(steps)} marks in {took:.1f} s are more than five a second"
@@ -136,7 +152,7 @@ def outputs(w):
 
 
 def check_plain_in_a_pipe():
-    """Intent 14. Source: own rule. Into a pipe nothing has a colour or an escape, also in a pane of ph, and the columns stand."""
+    """Intent 14. Source: own rule. Into a pipe there is no colour, escape or mark, only ASCII, also in a pane of ph, and the columns stand."""
     with World() as w:
         quiet_list(w)
         for more in ({}, dict(PH_PANE="bench")):
@@ -144,10 +160,11 @@ def check_plain_in_a_pipe():
                 r = w.command(*args, **more)
                 assert r.stdout, f"{args} prints nothing"
                 right(judge_plain(r.stdout.encode()), f"{args} into a pipe")
+                assert r.stdout.isascii(), f"{args} into a pipe has {sorted(c for c in set(r.stdout) if not c.isascii())}, and the list is all ASCII"
         status = w.command("status").stdout
         assert w.command().stdout == status, "conductor without a terminal does not print what status prints"
         s = w.status()
-        right(judge_head(status.split("\n"), s) + judge_columns(status, [(p["id"], p["state"]) for p in s["pieces"]]), "status")
+        right(judge_head(status.split("\n"), s, plain=True) + judge_columns(status, [(p["id"], p["state"]) for p in s["pieces"]]), "status")
         rows = rows_of(status.split("\n"))
         assert [r["id"] for r in rows] == [p["id"] for p in s["pieces"]], f"status is not in the order of the list: {[r['id'] for r in rows]}"
 
