@@ -297,3 +297,112 @@ def check_status_of_a_night():
     assert "go" in first and "no engine" in first and "2 left" in first and "low" in first, first
     assert [tuple(l.split()[:2]) for l in table] == [(id, p["state"]) for id, p in got.items()] and r"exit \x1b[31m2" in table[1]
     assert len({re.match(r"\S+ +", l).end() for l in table}) == 1, plain
+
+
+def check_torn_line():
+    """Intent 8. Source: own rule. The log cut at every byte of its last line reads as if that line was never written, and the next command cuts it off before it appends."""
+    here = bench.place()
+    do(here, "add", "a", "--check", "true")
+    before = log(here)
+    do(here, "rm", "a")
+    whole = log(here)
+    for cut in range(len(before), len(whole)):
+        with open(here + "/data/log.jsonl", "wb") as f:
+            f.write(whole[:cut])
+        s = status(here)
+        assert (len(s["pieces"]), s["engine"]["problem"]) == (1, ""), (cut, s)
+        do(here, "hold")
+        now = log(here)
+        assert now.startswith(before) and json.loads(now[len(before):])["op"] == "mode" and now.endswith(b"\n"), (cut, now)
+
+
+def check_broken_list():
+    """Intent 4. Source: own rule. Each kind of wrong line makes the list broken: status says which line, every command that changes the list refuses, and hold still works."""
+    here = bench.place()
+    do(here, "add", "-", stdin=json.dumps([{"id": x, "check": "true"} for x in "abcd"] + [{"id": "e", "check": "true", "after": ["d"]}]))
+    approve(here, "a", "b", "c", "e")
+    p = {l["piece"]["id"]: l["piece"] for l in lines(here) if l["op"] == "add"}
+    start = lambda id, n=1, **more: {"op": "start", "id": id, "attempt": n, "hash": digest(p[id]), **more}
+    end = lambda id, n=1, result="passed", **more: {"op": "end", "id": id, "attempt": n, "result": result, "why": "", **more}
+    plant(here, start("b"), start("c"), end("c"))
+    good = log(here)
+    n = good.count(b"\n") + 1
+    changed = lambda **more: {"op": "add", "piece": {**p["a"], **more}}
+    wrong = [b"\n", b"x\n", b"{}\n", b"[]\n", b"1\n", b"\xff\n", good.splitlines()[0][:-1] + b"\n", b'{"t": NaN, "op": "mode", "mode": "go"}\n', b'{"t": 1, "op": "mode", "mode": "hold", "mode": "go"}\n', b"[" * 100000 + b"\n",
+             {"op": "launch"}, {"op": ["mode"]}, {"op": "mode"}, {"op": "mode", "mode": "run"}, {"op": "mode", "mode": "go", "x": 1}, {"op": "mode", "mode": "go", "t": "now"}, {"op": "mode", "mode": "go", "t": True},
+             changed(check=""), changed(colour="red"), changed(after=["b"]), changed(folder="x"), changed(id="p1"), {"op": "add", "piece": {"id": "a", "check": "true"}}, {"op": "add", "piece": p["b"]}, {"op": "add", "piece": "a"},
+             {"op": "rm", "id": "x"}, {"op": "rm", "id": ["a"]}, {"op": "rm", "id": "b"}, {"op": "rm", "id": "d"},
+             {"op": "approve", "pieces": {"x": digest(p["a"])}}, {"op": "approve", "pieces": {"d": digest(p["a"])}}, {"op": "approve", "pieces": {"d": None}}, {"op": "approve", "pieces": {}}, {"op": "approve", "pieces": ["d"]},
+             {"op": "set", "settings": {}}, {"op": "set", "settings": {"all": "9"}}, {"op": "set", "settings": {"all": True}}, {"op": "set", "settings": {"colour": 1}}, {"op": "set", "settings": {"tries": 0}},
+             start("d"), {**start("a"), "id": "x"}, start("a", hash=digest(p["b"])), start("a", 0), start("a", "1"), start("a", True), start("b", 2), start("c", 2),
+             end("a"), end("b", 2), end("c"), end("b", result="fine"), end("b", result="limit"), end("b", why=None), end("b", result="failed", why=HALF), {"op": "pause", "until": None}, {"op": "pause", "until": 1e300}]
+    path = here + "/data/log.jsonl"
+    for line in wrong:
+        with open(path, "wb") as f:
+            f.write(good)
+        # A good line after it must not be taken as if nothing had happened.
+        plant(here, line, {"op": "rm", "id": "e"})
+        s = status(here)
+        assert f"line {n} " in s["engine"]["problem"] and len(s["pieces"]) == 5, (str(line)[:200], s["engine"])
+        assert not [x for x in s["pieces"] if x["why"].startswith("next")], (line, s)
+    for args in ("add", "z", "--check", "true"), ("rm", "e"):
+        assert f"line {n} " in refused(here, *args)
+    for args in ("approve",), ("set", "all=1"), ("go",):
+        assert f"line {n} " in refused(here, *args, terminal=True)
+    before = log(here)
+    do(here, "hold")
+    assert log(here).startswith(before) and log(here).count(b"\n") == before.count(b"\n") + 1 and status(here)["engine"]["mode"] == "hold"
+    # Each of these is right in the same place, so the wrong ones fail for what is wrong in them.
+    for line in (start("a"), end("b"), end("b", result="failed"), {"op": "rm", "id": "e"}, changed(check="false"), {"op": "approve", "pieces": {"d": digest(p["d"])}}, {"op": "pause", "until": 5}, {"op": "set", "settings": {"tries": 1}}):
+        with open(path, "wb") as f:
+            f.write(good)
+        plant(here, line)
+        assert status(here)["engine"]["problem"] == "", line
+
+
+def check_log_that_cannot_be_read():
+    """Intent 4. Source: own rule. A log that is a folder, a pipe, a link to nowhere or not ours to read is a problem and not an empty list."""
+    for make in (os.mkdir, os.mkfifo, lambda path: os.symlink("nowhere", path), lambda path: os.close(os.open(path, os.O_CREAT, 0))):
+        here = bench.place()
+        os.mkdir(here + "/data")
+        make(here + "/data/log.jsonl")
+        said = status(here)["engine"]["problem"]
+        assert "cannot be read" in said, said
+        for args in ("add", "a", "--check", "true"), ("hold",), ("set",):
+            r = bench.conductor(here, *args)
+            assert r.returncode == 1 and r.stderr.count("\n") == 1, r
+        assert bench.at_terminal(here, "yes", "approve").returncode == 1
+        assert not os.path.exists(here + "/data/nowhere")
+
+
+def check_two_writers():
+    """Intent 8. Source: own rule. Two that write at the same moment lose no line, and one that has to wait decides by what the other has written."""
+    here = bench.place()
+    errors = []
+
+    def writer(name):
+        for i in range(8):
+            try:
+                do(here, "add", f"{name}{i}", "--check", "true", *(["--after", f"{name}{i - 1}"] if i else []))
+            except AssertionError as e:
+                errors.append(e)
+    both = [threading.Thread(target=writer, args=(x,)) for x in "ab"]
+    for t in both:
+        t.start()
+    for t in both:
+        t.join()
+    assert not errors and sorted(names(here)) == sorted(f"{x}{i}" for x in "ab" for i in range(8)), (errors, names(here))
+    path = here + "/data/log.jsonl"
+    with open(path, "ab") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        late = subprocess.Popen([bench.CONDUCTOR, "add", "late", "--check", "true", "--after", "a7"], env=bench.conductor_env(here), cwd=here, stderr=subprocess.PIPE, text=True)
+        try:
+            bench.wait_for(lambda: late.poll() is not None or path in subprocess.run(["/usr/sbin/lsof", "-p", str(late.pid)], capture_output=True, text=True).stdout, what="the writer at the lock")
+            assert late.poll() is None, "it did not wait for the lock"
+            held.write(b'{"t": 1, "op": "rm", "id": "a7"}\n')
+            held.flush()
+        finally:
+            fcntl.flock(held, fcntl.LOCK_UN)
+            said = late.communicate(timeout=bench.LIMIT)[1]
+    assert late.returncode == 1 and "a7" in said, said
+    assert "late" not in names(here) and status(here)["engine"]["problem"] == ""
