@@ -1,5 +1,5 @@
 """The look, as far as a machine can judge it: the exact colours in the bytes that the program writes, and none where none belong."""
-import os, sys, time
+import os, re, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rig import *
@@ -11,7 +11,7 @@ def in_colour(w, **where):
     with Tty(w, **where) as t:
         def judge(vt):
             s = w.status()
-            return judge_head(vt.lines(), s) + judge_rows(vt.lines(), s) + judge_stream(vt)[:2] + judge_colours(vt, in_ph)
+            return judge_head(vt.lines(), s) + judge_rows(vt.lines(), s) + judge_stream(vt)[:2] + judge_colours(vt, in_ph) + judge_keys(vt, in_ph)
         t.until("the list in its colours", judge)
         t.key(b"jj")
         t.until("the third row is selected", lambda vt: [] if (r := rows_of(vt.lines())) and r[2:] and r[2]["chosen"] else ["it is not"])
@@ -110,6 +110,27 @@ def check_a_key_is_answered_at_once():
                 settle(t, w)
 
 
+def check_screen_without_colour():
+    """Intent 9. Source: own rule. With NO_COLOR the screen has all but the colours; with TERM=dumb conductor prints the status."""
+    with World() as w:
+        night(w)
+        with Tty(w, NO_COLOR="1") as t:
+            def judge(vt):
+                s = w.status()
+                return judge_head(vt.lines(), s) + judge_rows(vt.lines(), s) + judge_frame(vt.lines(), t.cols, t.rows)
+            t.until("the list", judge)
+            t.key(b"j")
+            t.until("the selection moves", lambda vt: [] if (r := rows_of(vt.lines()))[1:] and r[1]["chosen"] else ["not yet"])
+            t.key(b"q")
+            assert t.ended() == 0, f"q ends it with {t.p.returncode}"
+            right(judge_no_colour(t.data) + judge_stream(t.vt()) + judge_left(t.vt()), "NO_COLOR")
+        with Tty(w, TERM="dumb") as t:
+            assert t.ended() == 0, f"with TERM=dumb it ends with {t.p.returncode}"
+            right(judge_plain(t.data), "TERM=dumb")
+            text = t.data.decode().replace("\r\n", "\n")
+            assert text == w.command("status").stdout, f"with TERM=dumb it prints {text!r} and not the status"
+
+
 def outputs(w):
     return [("status",), ("status", "--json"), ("report", "--since", "2h"), ("report", "--since", "2h", "--json")]
 
@@ -165,6 +186,31 @@ def check_status_and_report_in_colour():
                             assert mark == [MARKS[state][1]], f"the mark of {state[:4]}-{n} in the report is {mark}"
 
 
+def check_marks_of_all_results():
+    """Intent 13. Source: own rule. In report cut-off, stopped and limit have the grey ring, and a run that goes on the turning mark."""
+    want = {"passed": "passed", "failed": "failed", "cut-off": "waiting", "stopped": "waiting", "limit": "waiting", None: "running"}
+    with World() as w:
+        p, t = Past(w), time.time() - 3000
+        p.put(t - 1, "set", settings={"agents": "on"})
+        for n in range(len(want)):
+            p.add(t + n / 10, f"r{n}", agent="claude", model="m-1", brief="work")
+        p.approve(t + 1, *(f"r{n}" for n in range(len(want))))
+        for n, result in enumerate(want):
+            p.start(t + 100 * n + 10, f"r{n}")
+            if result:
+                p.end(t + 100 * n + 60, f"r{n}", result=result, why="" if result == "passed" else "for a reason")
+        p.write()
+        for more in (dict(PH_PANE="bench"), {}):
+            with Tty(w, "report", cols=140, **more) as t:
+                assert t.ended() == 0, f"report ends with {t.p.returncode}: {t.data[-200:]!r}"
+                for n, (result, state) in enumerate(want.items()):
+                    row = next((r for r in t.vt().grid if f" r{n} " in "".join(c[0] for c in r)), None)
+                    assert row, f"no row for r{n}, which is {result}: {t.vt().lines()}"
+                    marks, colour = MARKS[state]
+                    got = [c[:2] for c in row if c[0] and c[0] in "◐◓◑◒▲●✕○"]
+                    assert len(got) == 1 and got[0][0] in marks and got[0][1] == colour, f"the mark of a run that is {result} is {got}"
+
+
 EVIL = "tame \x1b]0;WORDA\x07 \x1b[2J\x1b[1;1HWORDB \x9b31mWORDC \x1b[?1049l \x07\r\x08 \N{RIGHT-TO-LEFT OVERRIDE}WORDD"
 
 
@@ -187,12 +233,15 @@ def check_text_cannot_draw():
         w.on("low=0")
         w.engine()
         reach(w, {"asks": "asking", "fails": "failed"})
-        with Tty(w) as t:
+        why = w.status()["pieces"][0]["why"]
+        assert "tame" in why, f"the question is {why!r}"
+        with Tty(w, cols=180) as t:  # wide enough that no line of the brief is cut
             def rows(vt):
                 got = {r["id"]: r for r in rows_of(vt.lines())}
                 return judge_frame([[c[0] for c in r] for r in vt.grid], t.cols, t.rows) + [f"no row {i}" for i in ("asks", "fails", "prop") if i not in got]
             vt = t.until("the rows are whole", rows)
-            assert "tame" in next(r for r in rows_of(vt.lines()) if r["id"] == "asks")["why"], "the question is not in its row"
+            shown = next(r for r in rows_of(vt.lines()) if r["id"] == "asks")["why"]
+            assert re.search(r"tame [!-~]+WORDD", shown), f"the turning character is not shown as an escape: {shown!r}"
             for id, words in (("fails", ["tame", "WORDA", "WORDB", "WORDC", "WORDD"]), ("prop", ["work tame", "WORDA", "WORDB", "WORDC", "WORDD"])):
                 while (now := chosen(t.until("the list", rows).lines())) != id:
                     t.key(b"j")
