@@ -406,3 +406,28 @@ def check_folder_of_a_piece():
             os.chmod(f"{here}/{id}", 0o700)
     engine, now = status(here)
     assert not engine["problem"] and len(ends(here, "c")) == 2 and all(here in now[id]["why"] for id in "abc"), now
+
+
+def check_odd_things():
+    """Intent 10. Source: processes. Plain files, links to nowhere and files without sense in runs/ are no attempts: stop still ends all that runs, and the engine goes on beside them."""
+    here = bench.place()
+    give(here, {"id": "a", "check": "echo begin a $$ >> marks; sleep 600"}, {"id": "b", "check": "true"}, {"id": "c", "check": "true"}, all=1)
+    night.engine(here)
+    bench.wait_for(lambda: begun(here, "a"))
+    runs = here + "/data/runs"
+    for folder in ("0", "b", "old/1/check", "old/2/check", "old/3"):
+        os.makedirs(f"{runs}/{folder}")
+    for name, text in {"0/1": "", ".DS_Store": "", "c": "", "b/1": "", "old/1/check/started": "", "old/2/check/started": "1", "old/2/check/exit": "{", "old/3/agent": ""}.items():
+        with open(f"{runs}/{name}", "w") as f:
+            f.write(text)
+    os.symlink("nowhere", runs + "/old/4")
+    r = bench.conductor(here, "stop")
+    assert r.returncode == 0 and not night.ours(here), r
+    assert status(here)[1]["a"]["state"] == "waiting" and night.log(here, "end")[0]["result"] == "stopped"
+    do(here, "rm", "a")
+    typed(here, "go")
+    assert wait_state(here, "b", "passed")["attempt"] == 2
+    # What stands in the place of a piece's folder is not removed: the piece waits, and the status says why.
+    bench.wait_for(lambda: "runs/c" in status(here)[0]["problem"])
+    os.remove(runs + "/c")
+    assert wait_end(here) == {"b": "passed", "c": "passed"} and not status(here)[0]["problem"]

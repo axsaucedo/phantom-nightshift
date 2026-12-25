@@ -22,15 +22,17 @@ def attempt(id, entry):
 def numbers(id):
     try:
         return [int(n) for n in os.listdir(f"{runs()}/{id}") if re.fullmatch("[1-9][0-9]{0,8}", n)]
-    except (FileNotFoundError, NotADirectoryError):
+    except OSError:
         return []
 
 
 def attempts():
+    """The folders of all attempts. Anything else that lies in runs/ is none of ours."""
     try:
-        return [f"{runs()}/{id}/{n}" for id in sorted(os.listdir(runs())) for n in sorted(numbers(id))]
-    except FileNotFoundError:
+        found = [f"{runs()}/{id}/{n}" for id in sorted(os.listdir(runs())) for n in sorted(numbers(id))]
+    except (FileNotFoundError, NotADirectoryError):
         return []
+    return [folder for folder in found if os.path.isdir(folder)]
 
 
 def jobs(folder):
@@ -50,6 +52,21 @@ def written(path):
         return 0
 
 
+def group(job):
+    """The process group of a job, 0 if its file does not say. 0 and 1 are no groups of ours: a signal to them would reach us or everybody."""
+    text = read(job + "/started") or ""
+    return int(text) if re.fullmatch("[0-9]{1,9}", text) and int(text) > 1 else 0
+
+
+def load(path, default):
+    """What a file of a job says. One without sense, as a power cut can leave it, counts as none."""
+    try:
+        found = json.loads(read(path) or "")
+        return found if isinstance(found, dict) and found.keys() >= default.keys() else default
+    except ValueError:
+        return default
+
+
 def standing(job):
     """new: it never began. runs: its wrapper lives. orphan: only its program does. cut: both are gone without a word. over: it has ended."""
     started = read(job + "/started")  # first, for a wrapper that begins between two of these questions has the lock by the last
@@ -60,11 +77,11 @@ def standing(job):
     if started is None:
         return "new"
     # A process that has left the group may keep the lock for ever, and without the lock the number of the group may belong to a stranger.
-    return "orphan" if held(job + "/alive") and signal_group(int(started)) else "cut"
+    return "orphan" if held(job + "/alive") and group(job) and signal_group(group(job)) else "cut"
 
 
 def ended(job):
-    return json.loads(read(job + "/exit") or '{"status": null, "why": "hangup"}')
+    return load(job + "/exit", {"status": None, "why": "hangup"})
 
 
 def living(folder):
@@ -73,7 +90,7 @@ def living(folder):
     for job in jobs(folder):
         state = standing(job)
         if state == "orphan":
-            signal_group(int(read(job + "/started")), signal.SIGKILL)
+            signal_group(group(job), signal.SIGKILL)
         if state in ("runs", "orphan"):
             found.append(job)
     return found
@@ -134,7 +151,7 @@ def watch(job, id, entry, shown, now, quiet):
     if os.path.exists(job + "/over") or not os.path.exists(job + "/started"):
         return
     # asked: seconds in which it asked. since: when the question that is open began.
-    notes = json.loads(read(job + "/notes") or '{"worked": false, "asked": 0, "since": null, "message": ""}')
+    notes = load(job + "/notes", {"worked": False, "asked": 0, "since": None, "message": ""})
     old, state = dict(notes), shown and shown["state"]
     if job.endswith("/agent") and shown:
         if state == "blocked":
@@ -198,8 +215,8 @@ def judge(entry, folder, job, cut):
     else:
         why = f"its check ended with {how['status']}" + "".join(": " + line[:200] for line in said)
     if piece["agent"]:
-        notes = json.loads(read(folder + "/agent/notes") or "{}")
-        if limit_words(brief(piece["id"], entry), notes.get("message"), read(folder + "/agent/output")):
+        message = load(folder + "/agent/notes", {"message": ""})["message"]
+        if limit_words(brief(piece["id"], entry), message, read(folder + "/agent/output")):
             return "limit", "the plan's limit was reached"
         if cut:
             return "cut-off", f"it was cut off, and {why}"
@@ -308,17 +325,25 @@ def look(quiet):
         strays = [pane(job) for folder in attempts() if folder not in [attempt(*e) for e in running(state).items()] for job in jobs(folder) if standing(job) in ("runs", "orphan")]
         need(not strays, f"{', '.join(strays)} still runs, but the list does not have it as started: conductor stop ends it")
 
+    begun = []
+
     def decide(state):
+        nonlocal problem
         lines = []
         for id in rules.look(state, known, time.time())[0]:
             number = max([state["attempts"].get(id, 0), *numbers(id)]) + 1
             # The folder comes before the line: 'conductor stop' finds every attempt that the log has as started.
-            os.makedirs(f"{runs()}/{id}/{number}", mode=0o700)
+            try:
+                os.makedirs(f"{runs()}/{id}/{number}", mode=0o700)
+            except (FileExistsError, NotADirectoryError) as e:
+                problem = f"{id} cannot start, since something else is in the place of its folder: {e.filename}"
+                continue
+            begun.append(id)
             lines.append({"op": "start", "id": id, "attempt": number, "hash": state["pieces"][id]["hash"]})
         return lines
     if start:
         log.change(decide)
-    return bool(start), any(s in ("waiting", *rules.RUNS) for s, _ in seen.values()), problem
+    return bool(begun), any(s in ("waiting", *rules.RUNS) for s, _ in seen.values()), problem
 
 
 def awake(work, holder):
