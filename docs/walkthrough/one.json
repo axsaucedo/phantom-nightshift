@@ -1,0 +1,7 @@
+[
+ {
+  "id": "sums",
+  "folder": "sums",
+  "check": "test $((20 + 22)) = 42"
+ }
+]
