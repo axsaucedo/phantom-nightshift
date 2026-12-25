@@ -41,5 +41,7 @@ for path in sorted(glob.glob(HERE + "/*/check_*.py")):
             print(f"FAIL  {name}  {time.time() - t:.0f} s\n      {type(e).__name__}: {str(e)[:1200]}", flush=True)
             if not isinstance(e, (AssertionError, RuntimeError, TimeoutError)):
                 traceback.print_exc()
+if not sources:
+    sys.exit(f"no check fits {words}")
 print(f"{sum(sources.values())} checks, {len(failed)} failed, {time.time() - began:.0f} s. Sources: {dict(sources)}")
 sys.exit(bool(failed))
