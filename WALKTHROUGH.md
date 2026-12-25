@@ -380,3 +380,56 @@ It takes about a minute, in a ph of its own. Fourteen pieces run while the scrip
 **Right:** the last line has `"wrong": 0`.
 
 **Broken:** any other number there. The lines above it say what went wrong.
+
+## Try it on your own things
+
+It was never tried on your repositories, with a real agent, in your own ph, or through a real sleep of the Mac.
+
+Begin without an agent: let it run the tests of one repository. This opens a pane in your own ph for as long as the tests run. The list goes to `tmp/try` in this folder and not to `~/.conductor`. Put your own folder and command in:
+
+```sh
+export CONDUCTOR_DIR=$PWD/tmp/try
+bin/conductor add mine -c ~/PATH/TO/REPOSITORY --check 'make test'
+bin/conductor approve
+bin/conductor start
+bin/conductor
+```
+
+It reads nothing in your repository and writes nothing there. Your command does what it always does. To undo all of it:
+
+```sh
+bin/conductor stop
+kill $(bin/conductor status --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["engine"]["pid"])')
+rm -r tmp/try
+unset CONDUCTOR_DIR
+```
+
+Then one small piece with a real agent, in a worktree that you can throw away. This spends your plan, and the agent has all the rights it has when you start it yourself. Watch it:
+
+```sh
+bin/conductor add small -c ~/PATH/TO/WORKTREE --agent claude --model FULL-MODEL-NAME --brief 'What it shall do.' --check 'make test'
+bin/conductor set agents=on
+bin/conductor approve
+```
+
+What the agent changes is undone with git, or with the worktree. The conductor starts the program `claude` that it finds on the `PATH`. An alias or a function of your shell with that name does not count. `bin/conductor set agents=off` turns agents off again.
+
+## What is not there
+
+- No real agent has run under it. Whether claude, codex and copilot show "done" and "asking" to ph as the stand-ins do is the first thing to find out.
+- When the limit of your plan is reached it shall wait for an hour. That was tried only with stand-ins that write such a message.
+- It does not start by itself at a set time or after a restart of the Mac. `ph auto` can run `conductor start` for that.
+- The approval keeps mistakes out and not an attacker. An agent runs as you do, and could write into the file of the list.
+- You cannot write or change a piece on the screen, only approve it there.
+- It runs on one Mac, with no page for the phone.
+- Only you can judge the look in your own window. The pictures have no shader, and with it the chosen row may glow too much.
+
+## If something looks wrong
+
+Our own checks are in `tests/`, and those by workers who never saw the code are in `holdout/`. One command runs all of them, in 30 to 45 minutes:
+
+```sh
+make test
+```
+
+`make own T=screen` runs only those of the screen, in half a minute. Read `docs/contract.md` first: it says what the program should do, so you see whether it is a fault or meant so. What happened to a piece stands in `log.jsonl` and `runs/` in the folder of the list.
