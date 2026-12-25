@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1013" height="660" font-family="Menlo, monospace" font-size="15" xml:space="preserve"><rect width="100%" height="100%" fill="#0b0810"/>
+<text x="10.0" y="25" textLength="289.0" fill="#e6e6e6">07:31:45 14 pieces, engine 92432</text>
+<text x="10.0" y="45" textLength="866.9" fill="#e6e6e6">07:31:53 killed engine; {&#x27;waiting&#x27;: 10, &#x27;checking&#x27;: 1, &#x27;passed&#x27;: 1, &#x27;running&#x27;: 2, &#x27;proposed&#x27;: 1}</text>
+<text x="10.0" y="65" textLength="839.8" fill="#e6e6e6">07:32:08 killed engine; {&#x27;passed&#x27;: 5, &#x27;running&#x27;: 2, &#x27;asking&#x27;: 2, &#x27;waiting&#x27;: 5, &#x27;proposed&#x27;: 1}</text>
+<text x="10.0" y="85" textLength="993.3" fill="#e6e6e6">07:32:16 killed wrapper; {&#x27;passed&#x27;: 6, &#x27;asking&#x27;: 2, &#x27;checking&#x27;: 1, &#x27;waiting&#x27;: 2, &#x27;failed&#x27;: 1, &#x27;left-out&#x27;: 2, &#x27;</text>
+<text x="10.0" y="105" textLength="117.4" fill="#e6e6e6">proposed&#x27;: 1}</text>
+<text x="10.0" y="125" textLength="966.2" fill="#e6e6e6">07:32:36 killed engine; {&#x27;passed&#x27;: 8, &#x27;asking&#x27;: 2, &#x27;failed&#x27;: 1, &#x27;left-out&#x27;: 2, &#x27;running&#x27;: 1, &#x27;proposed&#x27;: 1}</text>
+<text x="10.0" y="145" textLength="984.3" fill="#e6e6e6">07:32:42 killed engine; {&#x27;passed&#x27;: 9, &#x27;running&#x27;: 1, &#x27;failed&#x27;: 1, &#x27;checking&#x27;: 1, &#x27;left-out&#x27;: 2, &#x27;proposed&#x27;: 1}</text>
+<text x="10.0" y="165" textLength="397.3" fill="#e6e6e6">worked 55s, idle with work left 2s, empty 1s</text>
+<text x="10.0" y="185" textLength="993.3" fill="#e6e6e6">07:32:45 {&quot;minutes&quot;: 1.0, &quot;pieces&quot;: 14, &quot;starts&quot;: 17, &quot;ends&quot;: {&quot;passed&quot;: 11, &quot;failed&quot;: 2, &quot;stopped&quot;: 3, &quot;cut-o</text>
+<text x="10.0" y="205" textLength="993.3" fill="#e6e6e6">ff&quot;: 1}, &quot;most at once&quot;: 4, &quot;kills of engine&quot;: 4, &quot;holds&quot;: 1, &quot;questions answered&quot;: 5, &quot;stops&quot;: 1, &quot;kills of w</text>
+<text x="10.0" y="225" textLength="550.8" fill="#e6e6e6">rapper&quot;: 1, &quot;make&quot;: {&quot;failed&quot;: 1, &quot;left out&quot;: 2}, &quot;wrong&quot;: 0}</text>
+</svg>

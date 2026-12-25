@@ -404,6 +404,27 @@ def check_motion():
         t.close()
 
 
+def check_names_of_the_screen():
+    """Intent 9. Source: own rule. Pieces may be called what the screen calls its own moving parts, and all numbers and rows stay as 'status --json' has them."""
+    here = bench.place()
+    names = ["zero", "run", "left", "top", "bar", "scroll"]
+    do(here, "add", "-", stdin=json.dumps([{"id": n, "check": "true"} for n in names]))
+    approve(here)
+    t = terminal(here)
+    t.see("scroll")
+    for _ in names:
+        t.type("j")
+    t.wait(lambda: bar(t.text()) == "scroll", "the bar at the end")
+    end = time.monotonic() + 1  # what moves has come to rest by then
+    while time.monotonic() < end:
+        t.read()
+    left = json.loads(do(here, "status", "--json"))["left"]
+    assert left == 6 and f"0 run · {left} left" in t.rows()[0], t.text()
+    assert re.findall(r"(\w+) +waiting", t.text()) == names, t.text()
+    t.type("q")
+    t.end()
+
+
 def check_typed_ahead():
     """Intent 4. Source: own rule. A yes that came together with the a, so before the piece was shown, approves nothing."""
     here = bench.place()

@@ -1,0 +1,69 @@
+[
+ {
+  "id": "long-test",
+  "folder": "fuzz",
+  "project": "fuzz",
+  "filler": true,
+  "check": "for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do echo round $i; sleep 1; done"
+ },
+ {
+  "id": "read-the-spec",
+  "folder": "spec",
+  "project": "parser",
+  "agent": "claude",
+  "model": "stand-in-1",
+  "brief": "state working\nprint Reading the spec.\nsleep 6\nwrite notes.txt three rules found\nprint I wrote notes.txt.\nstate done\nstay",
+  "check": "cat notes.txt && grep -q rules notes.txt"
+ },
+ {
+  "id": "lexer",
+  "folder": "lexer",
+  "project": "parser",
+  "after": [
+   "read-the-spec"
+  ],
+  "agent": "codex",
+  "model": "stand-in-1",
+  "brief": "state working\nprint Writing the lexer.\nsleep 5\nwrite lexer.txt done\ntold told.txt\nstate done\nstay",
+  "check": "test -e tried || { touch tried; echo 'FAILED: nested quotes, expected 4 tokens, got 3'; exit 1; }; echo all 12 tests pass"
+ },
+ {
+  "id": "printer",
+  "folder": "printer",
+  "project": "parser",
+  "after": [
+   "lexer"
+  ],
+  "agent": "claude",
+  "model": "stand-in-1",
+  "brief": "state working\nprint Writing the printer.\nsleep 12\nstate done\nstay",
+  "check": "echo all 5 tests pass"
+ },
+ {
+  "id": "pick-a-colour",
+  "folder": "site",
+  "project": "website",
+  "agent": "claude",
+  "model": "stand-in-1",
+  "brief": "state working\nprint Two colours fit the page.\nsleep 2\nask Purple or blue for the links?\nprint Thank you.\nwrite colour.txt chosen\nsleep 2\nstate done\nstay",
+  "check": "test -e colour.txt"
+ },
+ {
+  "id": "old-links",
+  "folder": "links",
+  "project": "tools",
+  "agent": "copilot",
+  "model": "stand-in-1",
+  "brief": "state working\nprint Looking for dead links.\nsleep 3\nprint All links are fine!\nstate done\nstay",
+  "check": "echo 'dead link: /about/team'; exit 1"
+ },
+ {
+  "id": "new-menu",
+  "folder": "menu",
+  "project": "tools",
+  "after": [
+   "old-links"
+  ],
+  "check": "true"
+ }
+]
