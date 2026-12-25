@@ -23,9 +23,12 @@ def put(path, text):
     os.rename(f.name, path)
 
 
-def read(path):
+def read(path, last=None):
+    """The text of a file, or only its last bytes. None without a file."""
     try:
         with open(path, errors="replace") as f:
+            if last:
+                f.buffer.seek(max(os.fstat(f.fileno()).st_size - last, 0))
             return f.read()
     except FileNotFoundError:
         return None

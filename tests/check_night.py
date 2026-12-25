@@ -431,3 +431,19 @@ def check_odd_things():
     bench.wait_for(lambda: "runs/c" in status(here)[0]["problem"])
     os.remove(runs + "/c")
     assert wait_end(here) == {"b": "passed", "c": "passed"} and not status(here)[0]["problem"]
+
+
+def check_big_output():
+    """Intent 6. Source: processes. 100 MB of output of a check that fails cost the engine no memory, and the next try is told the end of it. A brief of 150 KB arrives whole."""
+    here = bench.place()
+    give(here, agent("a", "told brief", "mark begin a", "long " * 30_000, "exit", check="yes | head -c 100000000; echo the last words; exit 1"))
+    pid, most = night.engine(here), 0
+
+    def over():
+        nonlocal most
+        most = max(most, int(subprocess.run(["/bin/ps", "-o", "rss=", "-p", str(pid)], capture_output=True, text=True).stdout or 0))
+        return len(ends(here, "a")) == 2
+    bench.wait_for(over)
+    assert most < 100_000, f"{most} KB"
+    told = open(here + "/a/brief").read()
+    assert told.count("long ") == 30_000 and "the last words" in told and "the last words" in status(here)[1]["a"]["why"]

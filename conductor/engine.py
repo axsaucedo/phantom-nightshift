@@ -8,6 +8,7 @@ from conductor.wrapper import held, put, read, signal_group
 CHECKS = ("check", "check-2", "check-3")
 SETTLED = 2  # seconds that an agent must be done
 PAUSE = 3600  # seconds that nothing starts after the plan's limit
+END = 100_000  # bytes of an output that are read, for a check can write any amount
 TOLD = 4000  # letters of the check's output that the next try is told
 
 
@@ -117,7 +118,7 @@ def brief(id, entry):
     text = entry["piece"]["brief"]
     if entry["failed"]:
         folder = f"{runs()}/{id}/{entry['failed']}"
-        said = next((read(f"{folder}/{c}/output") for c in reversed(CHECKS) if os.path.exists(f"{folder}/{c}/output")), None) or ""
+        said = next((read(f"{folder}/{c}/output", END) for c in reversed(CHECKS) if os.path.exists(f"{folder}/{c}/output")), None) or ""
         said = "".join(c for c in said if c.isprintable() or c in "\n\t")[-TOLD:]
         text += f"\n\nYou have tried this before, and the check said no: {entry['piece']['check']}\nThe end of its output:\n{said}"
     return text
@@ -207,7 +208,7 @@ def judge(entry, folder, job, cut):
     piece, how = entry["piece"], ended(job)
     if how["why"] == "itself" and how["status"] == 0:
         return "passed", ""
-    said = (read(job + "/output") or "").strip().splitlines()[-1:]
+    said = (read(job + "/output", END) or "").strip().splitlines()[-1:]
     if how["why"] == "time":
         why = f"its check was over its time of {piece['timeout']} s"
     elif how["why"] == "hangup":
@@ -216,7 +217,7 @@ def judge(entry, folder, job, cut):
         why = f"its check ended with {how['status']}" + "".join(": " + line[:200] for line in said)
     if piece["agent"]:
         message = load(folder + "/agent/notes", {"message": ""})["message"]
-        if limit_words(brief(piece["id"], entry), message, read(folder + "/agent/output")):
+        if limit_words(brief(piece["id"], entry), message, read(folder + "/agent/output", END)):
             return "limit", "the plan's limit was reached"
         if cut:
             return "cut-off", f"it was cut off, and {why}"
