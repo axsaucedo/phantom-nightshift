@@ -54,13 +54,9 @@ The rest of the tour needs agents. The playground opens a second ph inside your 
 docs/walkthrough/demo
 ```
 
-Its window has a shell on the left and the conductor on the right. Paste the blocks to come into the shell on the left, or into any other shell while you watch this window. The command `demo` starts the playground by itself if it is not there.
+Its window has a shell on the left and the conductor on the right. Paste the blocks to come into the shell on the left, or into any other shell while you watch this window. Each of these blocks starts the playground by itself if it is not there.
 
-Go from one pane to the other with a click of the mouse. The `C-a` keys go to your own ph and not to this one. The playground lives in `tmp/try`. It stays when you close the window, and the same command opens it again. To end it at any time and delete its folder:
-
-```sh
-docs/walkthrough/demo end
-```
+Go from one pane to the other with a click of the mouse. The `C-a` keys go to your own ph and not to this one. The playground lives in `tmp/try`. It stays when you close the window, and the same command opens it again. Step 18 ends it and deletes its folder. To do that earlier, run `docs/walkthrough/demo end`.
 
 ![A ph window with a shell on the left and the empty screen of the conductor on the right, which says how to begin.](docs/walkthrough/02-playground.svg)
 
@@ -186,6 +182,8 @@ Click the right pane, move the bar to `pick-a-colour` with `k` or `j` and press 
 
 ### 8. A failure costs only what hangs on it
 
+If you are not back on the screen, click the first tab and then the right pane.
+
 `old-links` says that all links are fine. Its check finds a dead one. When it is red, move the bar to it with `k` or `j` and press Enter.
 
 ![The piece old-links in full: why it failed, its fields, and the output of the check of attempt 2: dead link: /about/team.](docs/walkthrough/10-failed.svg)
@@ -303,7 +301,7 @@ docs/walkthrough/demo ph ls
 
 *`docs/walkthrough/demo ph ls`, 150x38, file `docs/walkthrough/16-low.svg`. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
 
-**Right:** with fewer than three approved pieces left the head says "low", and the pane of the screen is "blocked" in ph, so ph calls you as it does for an agent. `nap` sleeps for two minutes, and the next step needs it.
+**Right:** while something runs or waits and fewer than three approved pieces are left, the head says "low", and the pane of the screen is "blocked" in ph, so ph calls you as it does for an agent. `nap` sleeps for two minutes, and the next step needs it.
 
 **Broken:** the head says "low" and ph does not mark the pane.
 
@@ -411,10 +409,11 @@ docs/walkthrough/demo conductor status
 
 ```sh
 cp tmp/try/saved.jsonl tmp/try/data/log.jsonl
+sleep 2
 docs/walkthrough/demo conductor status
 ```
 
-**Right:** the shell names the file and the line, and the screen as much of it as fits. With the copy back the message goes. Until then nothing would start.
+**Right:** the shell names the file and the line, and the screen as much of it as fits. With the copy back the message goes, as soon as the engine has looked again. Until then nothing would start.
 
 **Broken:** it goes on as if nothing were wrong, or forgets pieces.
 
@@ -464,7 +463,7 @@ bin/conductor
 
 A pane opens in your ph for as long as the check runs, and `mine` passes after a few seconds. The conductor asks git for the name of the repository. It reads nothing else there and writes nothing. Your command does what it always does.
 
-When that works, press `q` and try one small piece with a real agent, in a worktree of this repository that you can throw away. This spends a little of your plan, and the agent has all the rights it has when you start it yourself. It may first ask whether you trust the folder. Nobody has run this block:
+When that works, press `q` and try one small piece with a real agent, in a worktree of this repository that you can throw away. This spends a little of your plan, and the agent has all the rights it has when you start it yourself. It may ask whether you trust the folder, and whether it may write the file. Answer in its pane. Nobody has run this block:
 
 ```sh
 export CONDUCTOR_DIR=tmp/own
