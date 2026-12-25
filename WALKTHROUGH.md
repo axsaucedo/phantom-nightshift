@@ -94,3 +94,39 @@ conductor start
 **Right:** within two or three seconds `sums` turns green and says "passed", without a key pressed on the right.
 
 **Broken:** it passes before you typed `yes`, or stays at "waiting" with an engine that runs.
+
+### 4. Only you can approve
+
+```sh
+conductor add ship --check 'echo shipped'
+echo yes | conductor approve
+conductor approve
+```
+
+Answer the last one with `no`.
+
+![A piped yes is refused with the words only a person at a terminal may do this, and after a typed no nothing was approved.](docs/walkthrough/05-only-you.svg)
+
+*`echo yes | conductor approve`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** the `yes` that comes through a pipe is refused, and after `no` it says "nothing was approved". `ship` stays "proposed" and does not start.
+
+**Broken:** `ship` starts.
+
+### 5. A changed piece needs a new approval
+
+Approve `ship` now and let it pass. Then change it as an agent would, through a pipe:
+
+```sh
+conductor approve
+echo '[{"id": "ship", "folder": ".", "check": "echo something else"}]' | conductor add -
+conductor status
+```
+
+![The piece ship was passed, was changed through a pipe, and is proposed and not approved again.](docs/walkthrough/06-changed.svg)
+
+*`conductor add -`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** anyone may add, but `ship` is "proposed" again: your yes was for the old text.
+
+**Broken:** the new text runs without a question. Take the piece away again with `conductor rm ship`.
