@@ -6,7 +6,7 @@ A piece of work is a brief for an agent and a command that checks the result, or
 
 ## Try it
 
-You need macOS, Python 3.11 or newer and `ph`. There is nothing to install. `make setup` looks whether all is there, `make look` opens the screen over a made-up list.
+You need macOS, Python 3.11 or newer and `ph`. There is nothing to install. `make setup` looks whether all is there, `make look` opens the screen over a made-up list. `WALKTHROUGH.md` leads you through every feature with pictures, in a playground with stand-ins (`make try`).
 
 ```sh
 bin/conductor add hello --check 'make --version'     # put a piece in the list
