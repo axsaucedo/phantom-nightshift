@@ -28,3 +28,69 @@ All commands of this page start from that folder, until step 2 opens a shell of 
 
 ## Feature tour
 
+### 1. The screen, over a made-up list
+
+```sh
+make look
+```
+
+Press `j` and `k` to move, Enter to open a piece, `q` to go back and `q` again to leave.
+
+![The screen of the conductor with 13 made-up pieces in groups: one asks, one has failed, two run, others wait, are proposed, left out or passed.](docs/walkthrough/01-look.svg)
+
+*`make look`, 110x32. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** what needs you stands at the top, the bar glides, the half circles turn, and the frame has the purple look of ph.
+
+**Broken:** a torn frame, letters out of line, or colours that do not fit the rest of ph.
+
+### 2. The playground
+
+The rest of the tour needs agents. The playground opens a second ph inside your pane, with an empty list and stand-ins that have the names of the agents and only do what a small script says.
+
+```sh
+make try
+```
+
+Then type in the shell that opens:
+
+```sh
+ph new --right conductor
+```
+
+Go from one pane to the other with a click of the mouse. The `C-a` keys go to your own ph and not to this one. To leave at any time, click the right pane and press `q`, then type `exit` in the left one. The folder of the playground is then deleted.
+
+![A ph window with a shell on the left and the empty screen of the conductor on the right, which says how to begin.](docs/walkthrough/02-playground.svg)
+
+*`ph new --right conductor`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** the screen on the right says "no engine" and names three commands to begin with.
+
+**Broken:** `make try` ends at once, or your own tabs show up in the inner line of tabs.
+
+### 3. One piece from start to end
+
+Click the shell on the left. This piece has no agent, only a check.
+
+```sh
+conductor add one.json
+conductor approve
+```
+
+![The shell shows every field of the piece sums and asks to type yes. The screen beside it has the piece as proposed.](docs/walkthrough/03-approve.svg)
+
+*`conductor approve`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+Read it, type `yes` and press Enter. Then start the engine:
+
+```sh
+conductor start
+```
+
+![The shell says that the engine runs, and the screen shows sums as passed.](docs/walkthrough/04-passed.svg)
+
+*`conductor start`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** within two or three seconds `sums` turns green and says "passed", without a key pressed on the right.
+
+**Broken:** it passes before you typed `yes`, or stays at "waiting" with an engine that runs.
