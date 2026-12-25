@@ -130,3 +130,75 @@ conductor status
 **Right:** anyone may add, but `ship` is "proposed" again: your yes was for the old text.
 
 **Broken:** the new text runs without a question. Take the piece away again with `conductor rm ship`.
+
+### 6. A night in one minute
+
+`night.json` has seven pieces for three projects, with stand-ins for claude, codex and copilot. Agents are off until you say so.
+
+```sh
+conductor add night.json
+conductor set agents=on
+conductor approve
+```
+
+Type `yes`, then look at the right.
+
+![Four pieces are under way: one asks for a colour, a long test and two agents run. Three others wait and say for what.](docs/walkthrough/07-night.svg)
+
+*`conductor`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** each piece has a pane of its own in the line of tabs. What waits says for what. At most three run, and a fourth only while one asks. `long-test` is first in the file and still starts after the others: it is a filler, for when nothing else can start.
+
+**Broken:** `printer` starts before `lexer` has passed, or two pieces of one project run at once.
+
+### 7. A question waits for you
+
+`pick-a-colour` stands at the top in amber and asks something. The others go on.
+
+![The bar is on pick-a-colour, which asks: Purple or blue for the links? Three others go on meanwhile.](docs/walkthrough/08-asking.svg)
+
+*`conductor`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+Click the right pane, move the bar to `pick-a-colour` with `k` and press Enter. You are in the agent's own pane. Type `blue` and press Enter.
+
+![The pane of the agent, with its question in the title and the typed answer blue.](docs/walkthrough/09-its-pane.svg)
+
+*`Enter on pick-a-colour, then blue`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** Enter takes you to the pane that asks. After your answer the pane closes and the piece passes. Click the first tab if you are not back on the screen.
+
+**Broken:** the whole list stands still while one asks, or Enter goes to another pane.
+
+### 8. A failure costs only what hangs on it
+
+`old-links` says that all links are fine. Its check finds a dead one. Wait until it is red, move the bar to it and press Enter.
+
+![The piece old-links in full: why it failed, its fields, and the output of the check of attempt 2: dead link: /about/team.](docs/walkthrough/10-failed.svg)
+
+*`Enter on old-links`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+Press `q` to go back, and wait until nothing runs any more.
+
+![All is done: old-links has failed, new-menu is left out, and the six others have passed.](docs/walkthrough/11-morning.svg)
+
+*`conductor`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** the check decides, not the agent's word. Only `new-menu`, which waits for `old-links`, is left out. All others pass.
+
+**Broken:** `old-links` passes, or the parser pieces are left out too.
+
+### 9. The second try knows why the first failed
+
+The check of `lexer` fails the first time. The conductor starts a new agent and tells it the output. The stand-in writes down what it was told:
+
+```sh
+cat lexer/told.txt
+```
+
+![The brief of the second try: the old brief, then You have tried this before, the check, and the end of its output.](docs/walkthrough/12-second-try.svg)
+
+*`cat lexer/told.txt`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** below the brief stands "You have tried this before", with the check and the end of its output.
+
+**Broken:** the file has only the brief, or `lexer` was tried more than twice.
