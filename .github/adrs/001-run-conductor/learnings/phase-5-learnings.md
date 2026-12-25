@@ -12,3 +12,6 @@
 - 2026-12-25. The first fix for big outputs cut every file that the same function reads, also the one with the brief. The check now has a brief of 150 KB too.
 - 2026-12-25. Python's monotonic clock on a Mac is `mach_absolute_time`, which stands still in sleep. The system's own CLOCK_MONOTONIC goes on in sleep. The same word means two things.
 - 2026-12-25. check_random_kills failed once with a timeout under load, and it was no timeout: about 1 in 100 SIGTERMs did not end the engine. On a Mac a signal to a group of ended processes gives EPERM, and that error took the place of the exit. A suspect timeout is worth a loop of its own before it is run again.
+- 2026-12-25. Making the pictures of the walkthrough found a bug that 211 checks, two long nights and a reviewer had missed. A piece called left changed the number in the header of the screen, and pieces called bar or top hid others. All checks used neutral names. Ids chosen by people must never share a table with names of our own.
+- 2026-12-25. The bug was seen only since the text of every picture was compared with what ph said of the same pane. The picture alone looked fine.
+- 2026-12-25. The first playground was to be left with ph kill-server. In the wrong shell that ends the owner's own ph. It is left with q and exit now. A page of instructions must be safe when it is typed into the wrong window.
