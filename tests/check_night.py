@@ -344,3 +344,28 @@ def check_same_as_make():
             assert ran == theirs["ran"], (jobs, ran, theirs)
         night.kill(pid, 15)
     assert most > 1, "nothing ever ran beside another"
+
+
+def check_pause_before_fresh():
+    """Intent 3. Source: own rule. The look that finds the words of the limit after a check opens nothing: a piece whose start is written and whose pane is not open does not begin."""
+    here = bench.place()
+    path = night.gate(here)
+    give(here, agent("x", "mark begin x", "say", "state done", "stay", check="touch incheck; while [ ! -e go ]; do sleep 0.1; done; false"), agent("z", "mark begin z", "stay"), all=1)
+    with open(here + "/x/say", "w") as f:
+        f.write("You have hit your weekly limit\n")
+    night.hold(here, "before-z-1")
+    night.engine(here, **path)
+    bench.wait_for(lambda: os.path.exists(here + "/x/incheck"))
+    typed(here, "set", "all=2")
+    night.reached(here, "before-z-1")
+    night.hold(here, "x/go")
+    bench.wait_for(lambda: os.path.exists(here + "/data/runs/x/1/check/exit"))
+    # The engine hangs in its call for z. The call dies, so the next look is the first one that sees the end of x, and z has not begun. If that look opens z, it is held until z has begun.
+    night.hold(here, "after-z-1")
+    held = [pid for pid, (_, c) in bench.processes(here + "/gate/ph new -n z-1").items()]
+    assert held
+    for pid in held:
+        os.kill(pid, 9)
+    night.release(here, "before-z-1")
+    bench.wait_for(lambda: begun(here, "z") or night.log(here, "pause") and ends(here, "z"))
+    assert night.quiet(here) and not begun(here, "z") and (ends(here, "x"), ends(here, "z")) == (["limit"], ["stopped"])

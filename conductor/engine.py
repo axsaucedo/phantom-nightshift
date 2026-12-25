@@ -292,9 +292,10 @@ def look(quiet):
         until = max([written(attempt(id, e) + "/agent/over") + PAUSE for id, e in running(state).items() if read(attempt(id, e) + "/agent/over") == "limit"], default=0)
         if until > max(now, state["paused_until"] or 0):
             state = log.change(lambda _: [{"op": "pause", "until": until}])
-    if ends:
-        write_ends(ends)
-        return True, True, problem
+        if ends:
+            # Before the others too: an end can bring a pause.
+            write_ends(ends)
+            return True, True, problem
     known = facts(state, panes, problem)
     start, seen = rules.look(state, known, time.time())
     if start:
