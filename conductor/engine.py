@@ -349,13 +349,14 @@ def run():
             except (ValueError, OSError) as e:
                 problem = str(e)
             except Exception as e:  # a mistake of ours must not end the night without a word
-                problem = f"the engine made a mistake: {e!r}"
-                if problem != told:
-                    traceback.print_exc()
+                problem = f"the engine made a mistake: {e!r}\n{traceback.format_exc()}"
             if problem != told:
-                put(log.folder() + "/engine.json", json.dumps({"pid": os.getpid(), "problem": problem}))
-                print(time.strftime("%F %T"), problem or "all is well", flush=True)
-                told = problem
+                try:
+                    put(log.folder() + "/engine.json", json.dumps({"pid": os.getpid(), "problem": problem.split("\n")[0]}))
+                    print(time.strftime("%F %T"), problem or "all is well", flush=True)
+                    told = problem
+                except OSError:
+                    pass  # a disk that is full, perhaps: said again in the next look
             if not again:
                 time.sleep(tick)
     finally:

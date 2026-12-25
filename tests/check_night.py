@@ -369,3 +369,23 @@ def check_pause_before_fresh():
     night.release(here, "before-z-1")
     bench.wait_for(lambda: begun(here, "z") or night.log(here, "pause") and ends(here, "z"))
     assert night.quiet(here) and not begun(here, "z") and (ends(here, "x"), ends(here, "z")) == (["limit"], ["stopped"])
+
+
+def check_folder_that_cannot_be_written():
+    """Intent 8. Source: processes. The data folder cannot be written for a moment, as on a full disk: the engine lives on, and goes on by itself once it can write."""
+    here = bench.place()
+    give(here, {"id": "a", "check": "echo begin a $$ >> marks; while [ ! -e go ]; do sleep 0.1; done"}, {"id": "b", "check": "echo begin b $$ >> marks", "after": ["a"]})
+    pid, data = night.engine(here), here + "/data"
+    bench.wait_for(lambda: begun(here, "a"))
+    try:
+        os.chmod(data + "/log.jsonl", 0o400)
+        os.chmod(data, 0o500)
+        night.hold(here, "a/go")
+        bench.wait_for(lambda: os.path.exists(data + "/runs/a/1/check/exit"))
+        time.sleep(3)  # it looks several times while it cannot write
+        assert night.alive(pid) and not night.log(here, "end"), open(data + "/engine.log").read()
+    finally:
+        os.chmod(data, 0o700)
+        os.chmod(data + "/log.jsonl", 0o600)
+    assert wait_end(here) == {"a": "passed", "b": "passed"} and status(here)[0]["pid"] == pid
+    assert len(begun(here, "a")) == len(begun(here, "b")) == 1
