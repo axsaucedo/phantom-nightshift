@@ -359,7 +359,8 @@ def check_pause_before_fresh():
     typed(here, "set", "all=2")
     night.reached(here, "before-z-1")
     night.hold(here, "x/go")
-    bench.wait_for(lambda: os.path.exists(here + "/data/runs/x/1/check/exit"))
+    # Not only its end: as long as its wrapper is there the check counts as running, and a look then has not seen the words.
+    bench.wait_for(lambda: os.path.exists(here + "/data/runs/x/1/check/exit") and not night.wrapper(here, "x", 1, "check"))
     # The engine hangs in its call for z. The call dies, so the next look is the first one that sees the end of x, and z has not begun. If that look opens z, it is held until z has begun.
     night.hold(here, "after-z-1")
     held = [pid for pid, (_, c) in bench.processes(here + "/gate/ph new -n z-1").items()]
@@ -368,7 +369,9 @@ def check_pause_before_fresh():
         os.kill(pid, 9)
     night.release(here, "before-z-1")
     bench.wait_for(lambda: begun(here, "z") or night.log(here, "pause") and ends(here, "z"))
-    assert night.quiet(here) and not begun(here, "z") and (ends(here, "x"), ends(here, "z")) == (["limit"], ["stopped"])
+    time.sleep(2)  # nothing to wait for: only time can show what does not happen
+    assert not night.ours(here), night.ours(here)
+    assert not begun(here, "z") and (ends(here, "x"), ends(here, "z")) == (["limit"], ["stopped"]), night.log(here)
 
 
 def check_folder_that_cannot_be_written():
@@ -411,7 +414,9 @@ def check_stop_that_cannot_write():
             for path in closed:
                 os.chmod(path, 0o700)
         do(here, "stop")
-        assert not night.ours(here) and status(here)[0]["mode"] == "stop" and len(begun(here, "a")) == len(begun(here, "b")) == 1
+        assert not night.ours(here) and status(here)[0]["mode"] == "stop", (alive, night.ours(here), night.log(here))
+        # An engine may begin them again as soon as there is room, since the first stop could not write its mode.
+        assert alive or len(begun(here, "a")) == len(begun(here, "b")) == 1, night.log(here)
         bench.tidy()
 
 
