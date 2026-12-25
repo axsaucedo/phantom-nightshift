@@ -1,7 +1,7 @@
 """The commands. docs/contract.md says what each does."""
 import json, os, re, shlex, sys, time
 
-from conductor import log, look, pieces, report, rules, screen
+from conductor import engine, log, look, ph, pieces, report, rules, screen
 from conductor.look import visible
 from conductor.pieces import need
 
@@ -12,6 +12,9 @@ conductor add FILE.json | -        many pieces, all or none
 conductor rm ID...
 conductor approve [ID...]          at a terminal
 conductor set [KEY=VALUE...]       at a terminal; without arguments it prints the settings
+conductor start                    the engine, without a terminal
+conductor run                      the engine in the foreground
+conductor stop                     ends all that runs, now
 conductor hold                     what runs finishes, nothing more starts
 conductor go                       at a terminal
 conductor status [--json]
@@ -164,19 +167,48 @@ def go(args):
     print("go")
 
 
+def run(args):
+    none(args)
+    engine.run()
+
+
+def start(args):
+    none(args)
+    pid, before = engine.start()
+    print(f"the engine runs {'already' if before else 'now'}, process {pid}")
+
+
+def stop(args):
+    none(args)
+    engine.stop()
+    print("stopped: nothing runs, and nothing starts until conductor go")
+
+
+def live(state, problem):
+    """(process id of the engine or None, facts for rules.look), as ph and the files say now."""
+    pid, told = engine.alive()
+    panes = None
+    try:
+        panes = ph.panes()
+    except ValueError as e:
+        problem = problem or str(e)
+    return pid, engine.facts(state, panes, problem or told)
+
+
 def view():
     """What status --json prints."""
     (state, problem), now = log.read(), time.time()
-    start, seen = rules.look(state, {"problem": problem, "asking": {}, "checking": []}, now)
+    pid, facts = live(state, problem)
+    begin, seen = rules.look(state, facts, now)
     left = sum(s == "waiting" for s, _ in seen.values())
     paused = state["paused_until"]
     rows = []
     for id, e in state["pieces"].items():
         name, why = seen[id]
         pane = f"{id}-{e['attempt']}" + ("-check" if name == "checking" else "") if e["running"] else None
-        rows.append({"id": id, "state": name, "why": "next, but no engine runs" if id in start else why, "approved": e["approved"], "pane": pane,
+        rows.append({"id": id, "state": name, "why": "next, but no engine runs" if id in begin and not pid else why, "approved": e["approved"], "pane": pane,
                      "attempt": e["attempt"], "started": e["started"], "ended": e["ended"], **e["piece"]})
-    return {"engine": {"running": False, "pid": None, "mode": state["mode"], "paused_until": paused if paused and paused > now else None, "problem": problem},
+    return {"engine": {"running": pid is not None, "pid": pid, "mode": state["mode"], "paused_until": paused if paused and paused > now else None, "problem": facts["problem"]},
             "settings": state["settings"], "left": left,
             "low": left < state["settings"]["low"] and any(s in ("waiting", *rules.RUNS) for s, _ in seen.values()), "pieces": rows}
 
@@ -202,14 +234,12 @@ def help_(args):
     print(USAGE)
 
 
-COMMANDS = {None: screen_, "add": add, "rm": rm, "approve": approve, "set": set_, "hold": hold, "go": go, "status": status, "report": report_, "help": help_, "--help": help_, "-h": help_}
+COMMANDS = {None: screen_, "add": add, "rm": rm, "approve": approve, "set": set_, "start": start, "run": run, "stop": stop, "hold": hold, "go": go, "status": status, "report": report_, "help": help_, "--help": help_, "-h": help_}
 
 
 def main(args):
     name = args[0] if args else None
     try:
-        if name in ("stop", "start", "run"):
-            raise Wrong(f"{name} is not built yet")
         if name not in COMMANDS:
             raise Wrong(f"there is no command {name!r}: conductor help lists them")
         COMMANDS[name](args[1:])

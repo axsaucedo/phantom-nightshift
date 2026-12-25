@@ -40,6 +40,10 @@ def install():
     os.makedirs(ROOT + "/bin", mode=0o700)
     os.symlink(PH, ROOT + "/bin/ph")
     os.symlink(os.path.realpath(sys.executable), ROOT + "/bin/python3")
+    with open(ROOT + "/bin/caffeinate", "w") as f:
+        # In place of the real one: says how it was called, and ends with the process that it is to watch.
+        f.write(f'#!/bin/sh\necho "$@" >> {ROOT}/caffeinated\nwhile kill -0 "$3" 2>/dev/null; do sleep 1; done\n')
+    os.chmod(f.name, 0o700)
     with open(TESTS + "/standin.py") as f:
         text = f"#!{ROOT}/bin/python3 -IS\n" + f.read()
     for name in AGENTS:

@@ -1,0 +1,11 @@
+# Phase 3 learnings
+
+- 2026-12-24. One lock for the wrapper and its agent is not enough: when the wrapper was killed, a held lock could mean "it runs" or "an agent without a wrapper". Two locks, one for the wrapper and one that the program inherits, tell them apart.
+- 2026-12-24. A process that has left the group inherits the lock too and can keep it for ever. So a job without its wrapper lives only if the lock is held and its group still has a process. The lock alone is wrong, and the number of the group alone may belong to a stranger after a restart of the Mac.
+- 2026-12-24. The order of the questions matters. If the lock is asked for first and `started` is read after it, a wrapper that begins between the two looks like a dead one with a living agent, and the engine would kill a healthy agent.
+- 2026-12-24. When `subprocess.run` runs into its time limit it kills only the program, and then waits for the pipes. A child of it that lives on holds them open, and the limit is none. Calls of ph run in a session of their own and the whole group is ended.
+- 2026-12-24. A put-aside log beside a living job was a real gap in the design: the new list could begin the same piece beside its own living self. The engine now looks through `runs/` before each start and starts nothing while something lives there that the list does not know.
+- 2026-12-24. The builder wrote the engine first and its checks after it, against the rule. Every check that can judge the engine was then shown to fail with a planted fault. Two faults were not noticed at first, since another guard caught them, and each showed a case that no check reached: ph coming back while no engine runs, and a list that breaks in the gap between the start and the pane.
+- 2026-12-24. ps cuts nothing but prints the line ends of an argument, so a search line by line sees only the first line of a brief. A stand-in writes down what it was told.
+- 2026-12-24. In JavaScript `$$` in the new text of `replace` becomes `$`. An edit of a check broke it that way, and the check then failed under a planted fault for the wrong reason. A plant with no fault in it, run first, shows that.
+- 2026-12-24. A fault that makes a check wait costs its whole limit, two minutes. A copy of the checks with a limit of 25 s makes a round of ten faults take minutes and not half an hour.
