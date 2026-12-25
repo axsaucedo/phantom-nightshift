@@ -13,7 +13,7 @@ setup: ## check that python3 (3.11 or newer), ph and make are there; installs no
 run: ## open the screen
 	@bin/conductor
 
-try: ## a playground: a second ph with stand-in agents and an empty list; WALKTHROUGH.md leads through it
+try: ## open the playground: a second ph with stand-in agents; WALKTHROUGH.md leads through it
 	@python3 tests/playground.py
 
 night: ## a night of about an hour with stand-ins and kills, or a small one: make night T="14 6"
