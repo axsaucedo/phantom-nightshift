@@ -99,7 +99,7 @@ def check_time():
 
 
 def check_plan_limit():
-    """Intent 8. Source: own rule. A question with the words of the limit ends the agent without a check and pauses all; words that the brief has do not; a failed check with the words on the screen counts as the limit, a passed one passes."""
+    """Intent 3. Source: own rule. A question with the words of the limit ends the agent without a check and pauses all; words that the brief has do not; a failed check with the words on the screen counts as the limit, a passed one passes."""
     here = bench.place()
     check = "echo begin check $$ >> marks; test ! -e bad"
     give(here, agent("q", "mark begin q", "print the brief says limit reached", "ask go on?", "exit", check=check),
@@ -129,7 +129,7 @@ def check_plan_limit():
 
 
 def check_plan_limit_asks():
-    """Intent 8. Source: own rule. An agent that asks with the words of the limit is ended in that look: no check, no try, and nothing that waited starts, also after a new engine."""
+    """Intent 3. Source: own rule. An agent that asks with the words of the limit is ended in that look: no check, no try, and nothing that waited starts, also after a new engine."""
     here = bench.place()
     give(here, agent("a", "mark begin a", "state working", "sleep 1", "say", "ask what now?", "exit", check="echo begin check $$ >> marks; false"),
          {"id": "z", "check": "echo begin z $$ >> marks"}, all=1, tries=1)
@@ -241,7 +241,7 @@ def check_clock():
 
 
 def check_trouble():
-    """Intent 12. Source: own rule. With a broken list or without an answer from ph nothing starts, the status says why, what runs is left alone, and it goes on when it is right again. stop works with a broken list."""
+    """Intent 8. Source: own rule. With a broken list or without an answer from ph nothing starts, the status says why, what runs is left alone, and it goes on when it is right again. stop works with a broken list."""
     here = bench.place()
     give(here, agent("a", "mark begin a", "wait go", "exit"), {"id": "b", "check": "echo begin b $$ >> marks", "after": ["a"]}, {"id": "c", "check": "sleep 600"}, all=2)
     log = here + "/data/log.jsonl"
