@@ -229,7 +229,15 @@ def look():
     r = ph("ls", "--json")
     put(DIR + "/problem", s["problem"] or ("" if r.returncode == 0 else "no answer from ph"))
     if s["problem"] and f("brokenkills"):
-        subprocess.run(["/usr/bin/pkill", "-9", "-f", os.path.dirname(DIR) + "/f/|" + os.path.dirname(os.path.dirname(DIR)) + "/bin/claude"])
+        ours = os.path.dirname(os.path.dirname(DIR))
+        assert "/.ph-conductor-" in ours, ours
+        for line in subprocess.run(["/bin/ps", "-axwwo", "pid=,command="], capture_output=True, text=True, errors="replace").stdout.splitlines():
+            pid, command = line.split(None, 1)
+            if os.path.dirname(DIR) + "/f/" in command or ours + "/bin/claude" in command:
+                try:
+                    os.kill(int(pid), 9)
+                except ProcessLookupError:
+                    pass
     if r.returncode or s["problem"]:
         return
     panes = {p["pane"]: p for p in json.loads(r.stdout)}
