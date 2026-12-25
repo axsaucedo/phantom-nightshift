@@ -95,7 +95,7 @@ def check_running_a_program():
     with open(bench.CONDUCTOR, "w") as f:
         f.write("""#!/bin/sh
 trap "" HUP
-[ -t 0 ] && [ -t 1 ] && echo terminal
+[ -t 0 ] && [ -t 1 ] && echo terminal && echo "Type yes to approve"
 read answer
 echo "$1 $answer in $CONDUCTOR_DIR"
 (cd /; exec /bin/sh -c 'sleep 600; : conductor') 9> "$CONDUCTOR_DIR.lock" > /dev/null 2>&1 < /dev/null &
