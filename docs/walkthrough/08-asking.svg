@@ -1,35 +1,36 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1374" height="780" font-family="Menlo, monospace" font-size="15" xml:space="preserve"><rect width="100%" height="100%" fill="#0b0810"/>
 <rect x="100.3" y="10" width="9.4" height="20" fill="#3c285c"/>
-<rect x="109.3" y="10" width="9.4" height="20" fill="#362b5c"/>
-<rect x="118.4" y="10" width="9.4" height="20" fill="#27315c"/>
-<rect x="127.4" y="10" width="9.4" height="20" fill="#15375c"/>
-<rect x="136.4" y="10" width="9.4" height="20" fill="#063d5c"/>
-<rect x="145.4" y="10" width="9.4" height="20" fill="#003f5c"/>
-<rect x="154.5" y="10" width="9.4" height="20" fill="#0a3c57"/>
-<rect x="163.5" y="10" width="9.4" height="20" fill="#20354d"/>
-<rect x="172.5" y="10" width="9.4" height="20" fill="#3b2c40"/>
+<rect x="109.3" y="10" width="9.4" height="20" fill="#372a5c"/>
+<rect x="118.4" y="10" width="9.4" height="20" fill="#2a2f5c"/>
+<rect x="127.4" y="10" width="9.4" height="20" fill="#1b355c"/>
+<rect x="136.4" y="10" width="9.4" height="20" fill="#0c3b5c"/>
+<rect x="145.4" y="10" width="9.4" height="20" fill="#023f5c"/>
+<rect x="154.5" y="10" width="9.4" height="20" fill="#023f5b"/>
+<rect x="163.5" y="10" width="9.4" height="20" fill="#0f3a55"/>
+<rect x="172.5" y="10" width="9.4" height="20" fill="#26334a"/>
+<rect x="181.6" y="10" width="9.4" height="20" fill="#3e2c3f"/>
 <rect x="714.3" y="50" width="99.7" height="20" fill="#32224d"/>
 <rect x="705.3" y="90" width="641.5" height="20" fill="#32224d"/>
 <rect x="1238.1" y="750" width="117.8" height="20" fill="#3f2e0a"/>
 <text x="19.0" y="25" fill="#a870ff">φ</text>
 <text x="28.1" y="25" textLength="54.2" fill="#865acc">actory</text>
 <text x="109.3" y="25" fill="#a870ff">1</text>
-<text x="127.4" y="25" fill="#a372ff">c</text>
-<text x="136.4" y="25" fill="#9c74ff">1</text>
-<text x="154.5" y="25" fill="#fbb729">›</text>
-<text x="199.6" y="25" textLength="54.2" fill="#fbb729">2 site</text>
-<text x="262.8" y="25" fill="#fbb729">›</text>
-<text x="308.0" y="25" fill="#707078">3</text>
-<text x="326.0" y="25" textLength="36.1" fill="#b0b0ba">fuzz</text>
-<text x="389.3" y="25" fill="#707078">4</text>
-<text x="407.3" y="25" textLength="45.1" fill="#b0b0ba">lexer</text>
-<text x="461.5" y="25" fill="#4fa3ff">›</text>
+<text x="127.4" y="25" fill="#a372ff">t</text>
+<text x="136.4" y="25" fill="#9c74ff">r</text>
+<text x="145.4" y="25" fill="#9478ff">y</text>
+<text x="163.5" y="25" fill="#fbb729">›</text>
+<text x="208.7" y="25" textLength="54.2" fill="#fbb729">2 site</text>
+<text x="271.9" y="25" fill="#fbb729">›</text>
+<text x="317.0" y="25" fill="#707078">3</text>
+<text x="335.1" y="25" textLength="36.1" fill="#b0b0ba">fuzz</text>
+<text x="398.3" y="25" fill="#707078">4</text>
+<text x="416.3" y="25" textLength="45.1" fill="#b0b0ba">lexer</text>
+<text x="470.5" y="25" fill="#4fa3ff">›</text>
 <text x="10.0" y="45" fill="#58585c">╭</text>
 <text x="19.0" y="45" fill="#58585c">─</text>
 <text x="37.1" y="45" textLength="36.1" fill="#969696">bash</text>
 <text x="82.2" y="45" fill="#969696">·</text>
-<text x="100.3" y="45" textLength="18.1" fill="#969696">c1</text>
-<text x="127.4" y="45" fill="#58585c">─</text>
+<text x="100.3" y="45" textLength="27.1" fill="#969696">try</text>
 <text x="136.4" y="45" fill="#58585c">─</text>
 <text x="145.4" y="45" fill="#58585c">─</text>
 <text x="154.5" y="45" fill="#58585c">─</text>
@@ -246,7 +247,7 @@
 <text x="714.3" y="185" fill="#4fa3ff">◒</text>
 <text x="732.4" y="185" textLength="81.3" fill="#e6e6e6">old-links</text>
 <text x="867.8" y="185" textLength="63.2" fill="#4fa3ff">running</text>
-<text x="958.1" y="185" textLength="54.2" fill="#707078">for 5s</text>
+<text x="958.1" y="185" textLength="54.2" fill="#707078">for 6s</text>
 <text x="1346.4" y="185" fill="#a870ff">│</text>
 <text x="1355.5" y="185" fill="#8b81ff">│</text>
 <text x="10.0" y="205" fill="#58585c">│</text>
@@ -298,7 +299,7 @@
 <text x="714.3" y="305" fill="#2cc67c">●</text>
 <text x="732.4" y="305" textLength="117.4" fill="#b0b0ba">read-the-spec</text>
 <text x="867.8" y="305" textLength="54.2" fill="#2cc67c">passed</text>
-<text x="958.1" y="305" textLength="72.2" fill="#707078">took 10s</text>
+<text x="958.1" y="305" textLength="72.2" fill="#707078">took 12s</text>
 <text x="1346.4" y="305" fill="#a870ff">│</text>
 <text x="1355.5" y="305" fill="#a373ff">│</text>
 <text x="10.0" y="325" fill="#58585c">│</text>

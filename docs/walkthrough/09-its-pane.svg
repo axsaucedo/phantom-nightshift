@@ -1,33 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1374" height="780" font-family="Menlo, monospace" font-size="15" xml:space="preserve"><rect width="100%" height="100%" fill="#0b0810"/>
-<rect x="190.6" y="10" width="9.4" height="20" fill="#3c285c"/>
-<rect x="199.6" y="10" width="9.4" height="20" fill="#382a5c"/>
-<rect x="208.7" y="10" width="9.4" height="20" fill="#2d2e5c"/>
-<rect x="217.7" y="10" width="9.4" height="20" fill="#1f335c"/>
-<rect x="226.7" y="10" width="9.4" height="20" fill="#11395c"/>
-<rect x="235.7" y="10" width="9.4" height="20" fill="#053d5c"/>
-<rect x="244.8" y="10" width="9.4" height="20" fill="#003f5c"/>
-<rect x="253.8" y="10" width="9.4" height="20" fill="#053e59"/>
-<rect x="262.8" y="10" width="9.4" height="20" fill="#153952"/>
-<rect x="271.9" y="10" width="9.4" height="20" fill="#2a3248"/>
-<rect x="280.9" y="10" width="9.4" height="20" fill="#402b3e"/>
+<rect x="199.6" y="10" width="9.4" height="20" fill="#3c285c"/>
+<rect x="208.7" y="10" width="9.4" height="20" fill="#382a5c"/>
+<rect x="217.7" y="10" width="9.4" height="20" fill="#2d2e5c"/>
+<rect x="226.7" y="10" width="9.4" height="20" fill="#1f335c"/>
+<rect x="235.7" y="10" width="9.4" height="20" fill="#11395c"/>
+<rect x="244.8" y="10" width="9.4" height="20" fill="#053d5c"/>
+<rect x="253.8" y="10" width="9.4" height="20" fill="#003f5c"/>
+<rect x="262.8" y="10" width="9.4" height="20" fill="#053e59"/>
+<rect x="271.9" y="10" width="9.4" height="20" fill="#153952"/>
+<rect x="280.9" y="10" width="9.4" height="20" fill="#2a3248"/>
+<rect x="289.9" y="10" width="9.4" height="20" fill="#402b3e"/>
 <rect x="1238.1" y="750" width="117.8" height="20" fill="#3f2e0a"/>
 <text x="19.0" y="25" fill="#a870ff">φ</text>
 <text x="28.1" y="25" textLength="54.2" fill="#865acc">actory</text>
-<text x="109.3" y="25" textLength="36.1" fill="#fbb729">1 c1</text>
-<text x="154.5" y="25" fill="#fbb729">›</text>
-<text x="199.6" y="25" fill="#a870ff">2</text>
-<text x="217.7" y="25" fill="#a372ff">s</text>
-<text x="226.7" y="25" fill="#9c74ff">i</text>
-<text x="235.7" y="25" fill="#9478ff">t</text>
-<text x="244.8" y="25" fill="#8a7bff">e</text>
-<text x="262.8" y="25" fill="#fbb729">›</text>
-<text x="308.0" y="25" fill="#707078">3</text>
-<text x="326.0" y="25" textLength="36.1" fill="#b0b0ba">fuzz</text>
-<text x="389.3" y="25" fill="#707078">4</text>
-<text x="407.3" y="25" textLength="45.1" fill="#b0b0ba">lexer</text>
-<text x="461.5" y="25" fill="#2f6299">›</text>
-<text x="506.6" y="25" fill="#707078">5</text>
-<text x="524.7" y="25" textLength="45.1" fill="#b0b0ba">links</text>
+<text x="109.3" y="25" textLength="45.1" fill="#fbb729">1 try</text>
+<text x="163.5" y="25" fill="#fbb729">›</text>
+<text x="208.7" y="25" fill="#a870ff">2</text>
+<text x="226.7" y="25" fill="#a372ff">s</text>
+<text x="235.7" y="25" fill="#9c74ff">i</text>
+<text x="244.8" y="25" fill="#9478ff">t</text>
+<text x="253.8" y="25" fill="#8a7bff">e</text>
+<text x="271.9" y="25" fill="#fbb729">›</text>
+<text x="317.0" y="25" fill="#707078">3</text>
+<text x="335.1" y="25" textLength="36.1" fill="#b0b0ba">fuzz</text>
+<text x="398.3" y="25" fill="#707078">4</text>
+<text x="416.3" y="25" textLength="45.1" fill="#b0b0ba">lexer</text>
+<text x="470.5" y="25" fill="#2f6299">›</text>
+<text x="515.7" y="25" fill="#707078">5</text>
+<text x="533.7" y="25" textLength="45.1" fill="#b0b0ba">links</text>
 <text x="10.0" y="45" fill="#2bb7fd">╭</text>
 <text x="19.0" y="45" fill="#3dadfd">─</text>
 <text x="37.1" y="45" fill="#fbb729">(</text>
