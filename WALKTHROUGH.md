@@ -300,3 +300,83 @@ conductor report | grep nap
 **Right:** the screen says "no engine", `nap` goes on in its pane, and the report has one line for it, with attempt 1.
 
 **Broken:** two lines for `nap`, or a second pane for it in the line of tabs.
+
+### 15. Let it finish
+
+```sh
+conductor add first --check 'sleep 8'
+conductor add second --after first --check true
+conductor approve
+conductor hold
+```
+
+![On hold: first has passed, and second waits with the words the mode is hold: conductor go.](docs/walkthrough/19-hold.svg)
+
+*`conductor hold`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+Then let it go on:
+
+```sh
+conductor go
+```
+
+**Right:** `first` finishes, `second` waits and names the command that frees it. After `conductor go` it passes.
+
+**Broken:** `first` is cut off, or `second` starts during the hold.
+
+### 16. Stop at once
+
+```sh
+conductor add endless --check 'sleep 600'
+conductor approve
+conductor stop
+```
+
+![Stopped: nothing runs, and endless waits until conductor go.](docs/walkthrough/20-stop.svg)
+
+*`conductor stop`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** within a few seconds it says "stopped: nothing runs", and the pane of `endless` is gone.
+
+**Broken:** it comes back with something still running. Clean up with `conductor rm endless` and `conductor go`.
+
+### 17. A broken list starts nothing
+
+Break the list on purpose, with a copy beside it:
+
+```sh
+cp data/log.jsonl saved.jsonl
+echo rubbish >> data/log.jsonl
+conductor status
+```
+
+![The status and the screen both say that the list is broken, and in which line of which file.](docs/walkthrough/21-broken.svg)
+
+*`conductor status`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+```sh
+cp saved.jsonl data/log.jsonl
+conductor status
+```
+
+**Right:** the shell and the screen name the file and the line, and nothing starts until it is right again. With the copy back the message goes.
+
+**Broken:** it goes on as if nothing were wrong, or forgets pieces.
+
+### 18. A small night with kills
+
+Leave the playground: click the right pane and press `q`, then type `exit` in the shell. Back in the folder of the repository:
+
+```sh
+make night T="14 6"
+```
+
+It takes about a minute, in a ph of its own. Fourteen pieces run while the script kills parts of the conductor. At the end it compares with what make does with the same pieces. The full night, `make night`, takes an hour and kills ph itself too.
+
+![Lines with the time of each kill and the state of the pieces, and at the end a summary with wrong: 0.](docs/walkthrough/22-small-night.svg)
+
+*`make night T="14 6"`, 110x32. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** the last line has `"wrong": 0`.
+
+**Broken:** any other number there. The lines above it say what went wrong.
