@@ -25,7 +25,9 @@
 <text x="326.0" y="25" textLength="36.1" fill="#b0b0ba">fuzz</text>
 <text x="389.3" y="25" fill="#707078">4</text>
 <text x="407.3" y="25" textLength="45.1" fill="#b0b0ba">lexer</text>
-<text x="461.5" y="25" fill="#3f82cc">›</text>
+<text x="461.5" y="25" fill="#2f6299">›</text>
+<text x="506.6" y="25" fill="#707078">5</text>
+<text x="524.7" y="25" textLength="45.1" fill="#b0b0ba">links</text>
 <text x="10.0" y="45" fill="#2bb7fd">╭</text>
 <text x="19.0" y="45" fill="#3dadfd">─</text>
 <text x="37.1" y="45" fill="#fbb729">(</text>

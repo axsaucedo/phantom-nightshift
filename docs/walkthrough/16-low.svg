@@ -193,21 +193,21 @@
 <text x="1346.4" y="105" fill="#543880">│</text>
 <text x="1355.5" y="105" fill="#fcbf31">│</text>
 <text x="10.0" y="125" fill="#758dfe">│</text>
-<text x="46.1" y="125" textLength="614.0" fill="#e6e6e6">* shell  ph           none     ~/.ph-conductor-5062/c1</text>
+<text x="46.1" y="125" textLength="623.1" fill="#e6e6e6">* shell  ph           none     ~/.ph-conductor-57431/c1</text>
 <text x="678.2" y="125" fill="#758dfe">│</text>
 <text x="687.2" y="125" fill="#fcc234">│</text>
 <text x="696.3" y="125" fill="#543880">│</text>
 <text x="1346.4" y="125" fill="#543880">│</text>
 <text x="1355.5" y="125" fill="#fcc234">│</text>
 <text x="10.0" y="145" fill="#7d88fe">│</text>
-<text x="64.2" y="145" textLength="596.0" fill="#e6e6e6">p2     python3.13   blocked  ~/.ph-conductor-5062/c1</text>
+<text x="64.2" y="145" textLength="605.0" fill="#e6e6e6">p2     python3.13   blocked  ~/.ph-conductor-57431/c1</text>
 <text x="678.2" y="145" fill="#7d88fe">│</text>
 <text x="687.2" y="145" fill="#fdc436">│</text>
 <text x="696.3" y="145" fill="#543880">│</text>
-<text x="714.3" y="145" fill="#285280">◑</text>
+<text x="714.3" y="145" fill="#285280">◐</text>
 <text x="732.4" y="145" textLength="27.1" fill="#737373">nap</text>
 <text x="867.8" y="145" textLength="72.2" fill="#285280">checking</text>
-<text x="958.1" y="145" textLength="54.2" fill="#38383c">for 9s</text>
+<text x="958.1" y="145" textLength="54.2" fill="#38383c">for 8s</text>
 <text x="1346.4" y="145" fill="#543880">│</text>
 <text x="1355.5" y="145" fill="#fdc436">│</text>
 <text x="10.0" y="165" fill="#8584fe">│</text>
@@ -229,14 +229,14 @@
 <text x="1346.4" y="185" fill="#543880">│</text>
 <text x="1355.5" y="185" fill="#fdc93b">│</text>
 <text x="10.0" y="205" fill="#907dff">│</text>
-<text x="64.2" y="205" textLength="614.0" fill="#e6e6e6">nap-1-check bash         none     ~/.ph-conductor-5062</text>
+<text x="64.2" y="205" textLength="614.0" fill="#e6e6e6">nap-1-check bash         none     ~/.ph-conductor-5743</text>
 <text x="678.2" y="205" fill="#907dff">│</text>
 <text x="687.2" y="205" fill="#fecb3d">│</text>
 <text x="696.3" y="205" fill="#543880">│</text>
 <text x="1346.4" y="205" fill="#543880">│</text>
 <text x="1355.5" y="205" fill="#fecb3d">│</text>
 <text x="10.0" y="225" fill="#957bff">│</text>
-<text x="19.0" y="225" textLength="27.1" fill="#e6e6e6">/c1</text>
+<text x="19.0" y="225" textLength="36.1" fill="#e6e6e6">1/c1</text>
 <text x="678.2" y="225" fill="#957bff">│</text>
 <text x="687.2" y="225" fill="#fecd3f">│</text>
 <text x="696.3" y="225" fill="#543880">│</text>
@@ -274,7 +274,7 @@
 <text x="714.3" y="285" fill="#16633e">●</text>
 <text x="732.4" y="285" textLength="45.1" fill="#58585d">lexer</text>
 <text x="867.8" y="285" textLength="54.2" fill="#16633e">passed</text>
-<text x="958.1" y="285" textLength="63.2" fill="#38383c">took 9s</text>
+<text x="958.1" y="285" textLength="63.2" fill="#38383c">took 8s</text>
 <text x="1346.4" y="285" fill="#543880">│</text>
 <text x="1355.5" y="285" fill="#ffd244">│</text>
 <text x="10.0" y="305" fill="#a373ff">│</text>
@@ -284,7 +284,7 @@
 <text x="714.3" y="305" fill="#16633e">●</text>
 <text x="732.4" y="305" textLength="63.2" fill="#58585d">printer</text>
 <text x="867.8" y="305" textLength="54.2" fill="#16633e">passed</text>
-<text x="958.1" y="305" textLength="72.2" fill="#38383c">took 16s</text>
+<text x="958.1" y="305" textLength="72.2" fill="#38383c">took 15s</text>
 <text x="1346.4" y="305" fill="#543880">│</text>
 <text x="1355.5" y="305" fill="#ffd446">│</text>
 <text x="10.0" y="325" fill="#a572ff">│</text>
@@ -294,7 +294,7 @@
 <text x="714.3" y="325" fill="#16633e">●</text>
 <text x="732.4" y="325" textLength="117.4" fill="#58585d">pick-a-colour</text>
 <text x="867.8" y="325" textLength="54.2" fill="#16633e">passed</text>
-<text x="958.1" y="325" textLength="72.2" fill="#38383c">took 20s</text>
+<text x="958.1" y="325" textLength="72.2" fill="#38383c">took 21s</text>
 <text x="1346.4" y="325" fill="#543880">│</text>
 <text x="1355.5" y="325" fill="#ffd446">│</text>
 <text x="10.0" y="345" fill="#a671ff">│</text>
@@ -304,7 +304,7 @@
 <text x="714.3" y="345" fill="#16633e">●</text>
 <text x="732.4" y="345" textLength="36.1" fill="#58585d">left</text>
 <text x="867.8" y="345" textLength="54.2" fill="#16633e">passed</text>
-<text x="958.1" y="345" textLength="72.2" fill="#38383c">took 20s</text>
+<text x="958.1" y="345" textLength="90.3" fill="#38383c">took 1m00s</text>
 <text x="1346.4" y="345" fill="#543880">│</text>
 <text x="1355.5" y="345" fill="#ffd547">│</text>
 <text x="10.0" y="365" fill="#a770ff">│</text>
@@ -314,7 +314,7 @@
 <text x="714.3" y="365" fill="#16633e">●</text>
 <text x="732.4" y="365" textLength="45.1" fill="#58585d">right</text>
 <text x="867.8" y="365" textLength="54.2" fill="#16633e">passed</text>
-<text x="958.1" y="365" textLength="72.2" fill="#38383c">took 20s</text>
+<text x="958.1" y="365" textLength="90.3" fill="#38383c">took 1m00s</text>
 <text x="1346.4" y="365" fill="#543880">│</text>
 <text x="1355.5" y="365" fill="#ffd648">│</text>
 <text x="10.0" y="385" fill="#a870ff">│</text>

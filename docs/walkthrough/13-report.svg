@@ -200,9 +200,9 @@
 <text x="10.0" y="85" fill="#6099fe">│</text>
 <text x="28.1" y="85" textLength="81.3" fill="#a870ff">conductor</text>
 <text x="118.4" y="85" fill="#707078">·</text>
-<text x="136.4" y="85" textLength="90.3" fill="#e6e6e6">worked 46s</text>
+<text x="136.4" y="85" textLength="90.3" fill="#e6e6e6">worked 44s</text>
 <text x="235.7" y="85" fill="#707078">·</text>
-<text x="253.8" y="85" textLength="198.7" fill="#e6e6e6">idle with work left 2s</text>
+<text x="253.8" y="85" textLength="198.7" fill="#e6e6e6">idle with work left 0s</text>
 <text x="461.5" y="85" fill="#707078">·</text>
 <text x="479.6" y="85" textLength="81.3" fill="#e6e6e6">empty 12s</text>
 <text x="678.2" y="85" fill="#6099fe">│</text>
@@ -224,7 +224,7 @@
 <text x="1355.5" y="105" fill="#58585c">│</text>
 <text x="10.0" y="125" fill="#758dfe">│</text>
 <text x="19.0" y="125" fill="#2cc67c">●</text>
-<text x="37.1" y="125" textLength="99.3" fill="#707078">12-25 07:10</text>
+<text x="37.1" y="125" textLength="99.3" fill="#707078">12-25 07:25</text>
 <text x="190.6" y="125" textLength="27.1" fill="#969696">10s</text>
 <text x="235.7" y="125" textLength="117.4" fill="#e6e6e6">read-the-spec</text>
 <text x="389.3" y="125" fill="#707078">1</text>
@@ -236,8 +236,8 @@
 <text x="1355.5" y="125" fill="#58585c">│</text>
 <text x="10.0" y="145" fill="#7d88fe">│</text>
 <text x="19.0" y="145" fill="#2cc67c">●</text>
-<text x="37.1" y="145" textLength="99.3" fill="#707078">12-25 07:10</text>
-<text x="190.6" y="145" textLength="27.1" fill="#969696">20s</text>
+<text x="37.1" y="145" textLength="99.3" fill="#707078">12-25 07:25</text>
+<text x="190.6" y="145" textLength="27.1" fill="#969696">21s</text>
 <text x="235.7" y="145" textLength="117.4" fill="#e6e6e6">pick-a-colour</text>
 <text x="389.3" y="145" fill="#707078">1</text>
 <text x="416.3" y="145" textLength="54.2" fill="#2cc67c">passed</text>
@@ -252,7 +252,7 @@
 <text x="1355.5" y="145" fill="#58585c">│</text>
 <text x="10.0" y="165" fill="#8584fe">│</text>
 <text x="19.0" y="165" fill="#ff5c5c">✕</text>
-<text x="37.1" y="165" textLength="99.3" fill="#707078">12-25 07:10</text>
+<text x="37.1" y="165" textLength="99.3" fill="#707078">12-25 07:25</text>
 <text x="199.6" y="165" textLength="18.1" fill="#969696">7s</text>
 <text x="235.7" y="165" textLength="81.3" fill="#e6e6e6">old-links</text>
 <text x="389.3" y="165" fill="#707078">1</text>
@@ -276,7 +276,7 @@
 <text x="1355.5" y="185" fill="#58585c">│</text>
 <text x="10.0" y="205" fill="#907dff">│</text>
 <text x="19.0" y="205" fill="#2cc67c">●</text>
-<text x="37.1" y="205" textLength="99.3" fill="#707078">12-25 07:10</text>
+<text x="37.1" y="205" textLength="99.3" fill="#707078">12-25 07:25</text>
 <text x="190.6" y="205" textLength="27.1" fill="#969696">15s</text>
 <text x="235.7" y="205" textLength="81.3" fill="#e6e6e6">long-test</text>
 <text x="389.3" y="205" fill="#707078">1</text>
@@ -292,8 +292,8 @@
 <text x="1355.5" y="205" fill="#58585c">│</text>
 <text x="10.0" y="225" fill="#957bff">│</text>
 <text x="19.0" y="225" fill="#ff5c5c">✕</text>
-<text x="37.1" y="225" textLength="99.3" fill="#707078">12-25 07:10</text>
-<text x="199.6" y="225" textLength="18.1" fill="#969696">7s</text>
+<text x="37.1" y="225" textLength="99.3" fill="#707078">12-25 07:25</text>
+<text x="199.6" y="225" textLength="18.1" fill="#969696">6s</text>
 <text x="235.7" y="225" textLength="81.3" fill="#e6e6e6">old-links</text>
 <text x="389.3" y="225" fill="#707078">2</text>
 <text x="416.3" y="225" textLength="54.2" fill="#ff5c5c">failed</text>
@@ -315,13 +315,13 @@
 <text x="714.3" y="245" fill="#16633e">●</text>
 <text x="732.4" y="245" textLength="45.1" fill="#58585d">lexer</text>
 <text x="867.8" y="245" textLength="54.2" fill="#16633e">passed</text>
-<text x="958.1" y="245" textLength="63.2" fill="#38383c">took 9s</text>
+<text x="958.1" y="245" textLength="63.2" fill="#38383c">took 8s</text>
 <text x="1346.4" y="245" fill="#543880">│</text>
 <text x="1355.5" y="245" fill="#58585c">│</text>
 <text x="10.0" y="265" fill="#9d76ff">│</text>
 <text x="19.0" y="265" fill="#ff5c5c">✕</text>
-<text x="37.1" y="265" textLength="99.3" fill="#707078">12-25 07:10</text>
-<text x="199.6" y="265" textLength="18.1" fill="#969696">9s</text>
+<text x="37.1" y="265" textLength="99.3" fill="#707078">12-25 07:25</text>
+<text x="199.6" y="265" textLength="18.1" fill="#969696">8s</text>
 <text x="235.7" y="265" textLength="45.1" fill="#e6e6e6">lexer</text>
 <text x="389.3" y="265" fill="#707078">1</text>
 <text x="416.3" y="265" textLength="54.2" fill="#ff5c5c">failed</text>
@@ -332,7 +332,7 @@
 <text x="714.3" y="265" fill="#16633e">●</text>
 <text x="732.4" y="265" textLength="63.2" fill="#58585d">printer</text>
 <text x="867.8" y="265" textLength="54.2" fill="#16633e">passed</text>
-<text x="958.1" y="265" textLength="72.2" fill="#38383c">took 16s</text>
+<text x="958.1" y="265" textLength="72.2" fill="#38383c">took 15s</text>
 <text x="1346.4" y="265" fill="#543880">│</text>
 <text x="1355.5" y="265" fill="#58585c">│</text>
 <text x="10.0" y="285" fill="#a074ff">│</text>
@@ -343,13 +343,13 @@
 <text x="714.3" y="285" fill="#16633e">●</text>
 <text x="732.4" y="285" textLength="117.4" fill="#58585d">pick-a-colour</text>
 <text x="867.8" y="285" textLength="54.2" fill="#16633e">passed</text>
-<text x="958.1" y="285" textLength="72.2" fill="#38383c">took 20s</text>
+<text x="958.1" y="285" textLength="72.2" fill="#38383c">took 21s</text>
 <text x="1346.4" y="285" fill="#543880">│</text>
 <text x="1355.5" y="285" fill="#58585c">│</text>
 <text x="10.0" y="305" fill="#a373ff">│</text>
 <text x="19.0" y="305" fill="#2cc67c">●</text>
-<text x="37.1" y="305" textLength="99.3" fill="#707078">12-25 07:10</text>
-<text x="199.6" y="305" textLength="18.1" fill="#969696">9s</text>
+<text x="37.1" y="305" textLength="99.3" fill="#707078">12-25 07:26</text>
+<text x="199.6" y="305" textLength="18.1" fill="#969696">8s</text>
 <text x="235.7" y="305" textLength="45.1" fill="#e6e6e6">lexer</text>
 <text x="389.3" y="305" fill="#707078">2</text>
 <text x="416.3" y="305" textLength="54.2" fill="#2cc67c">passed</text>
@@ -360,8 +360,8 @@
 <text x="1355.5" y="305" fill="#58585c">│</text>
 <text x="10.0" y="325" fill="#a572ff">│</text>
 <text x="19.0" y="325" fill="#2cc67c">●</text>
-<text x="37.1" y="325" textLength="99.3" fill="#707078">12-25 07:10</text>
-<text x="190.6" y="325" textLength="27.1" fill="#969696">16s</text>
+<text x="37.1" y="325" textLength="99.3" fill="#707078">12-25 07:26</text>
+<text x="190.6" y="325" textLength="27.1" fill="#969696">15s</text>
 <text x="235.7" y="325" textLength="63.2" fill="#e6e6e6">printer</text>
 <text x="389.3" y="325" fill="#707078">1</text>
 <text x="416.3" y="325" textLength="54.2" fill="#2cc67c">passed</text>

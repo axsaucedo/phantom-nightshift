@@ -279,7 +279,7 @@
 <text x="714.3" y="245" fill="#2cc67c">●</text>
 <text x="732.4" y="245" textLength="45.1" fill="#b0b0ba">lexer</text>
 <text x="867.8" y="245" textLength="54.2" fill="#2cc67c">passed</text>
-<text x="958.1" y="245" textLength="63.2" fill="#707078">took 9s</text>
+<text x="958.1" y="245" textLength="63.2" fill="#707078">took 8s</text>
 <text x="1346.4" y="245" fill="#a870ff">│</text>
 <text x="1355.5" y="245" fill="#9a78ff">│</text>
 <text x="10.0" y="265" fill="#58585c">│</text>
@@ -289,7 +289,7 @@
 <text x="714.3" y="265" fill="#2cc67c">●</text>
 <text x="732.4" y="265" textLength="63.2" fill="#b0b0ba">printer</text>
 <text x="867.8" y="265" textLength="54.2" fill="#2cc67c">passed</text>
-<text x="958.1" y="265" textLength="72.2" fill="#707078">took 16s</text>
+<text x="958.1" y="265" textLength="72.2" fill="#707078">took 15s</text>
 <text x="1346.4" y="265" fill="#a870ff">│</text>
 <text x="1355.5" y="265" fill="#9d76ff">│</text>
 <text x="10.0" y="285" fill="#58585c">│</text>
@@ -299,7 +299,7 @@
 <text x="714.3" y="285" fill="#2cc67c">●</text>
 <text x="732.4" y="285" textLength="117.4" fill="#b0b0ba">pick-a-colour</text>
 <text x="867.8" y="285" textLength="54.2" fill="#2cc67c">passed</text>
-<text x="958.1" y="285" textLength="72.2" fill="#707078">took 20s</text>
+<text x="958.1" y="285" textLength="72.2" fill="#707078">took 21s</text>
 <text x="1346.4" y="285" fill="#a870ff">│</text>
 <text x="1355.5" y="285" fill="#a074ff">│</text>
 <text x="10.0" y="305" fill="#58585c">│</text>

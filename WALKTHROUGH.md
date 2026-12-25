@@ -1,6 +1,6 @@
 # Walkthrough
 
-This page leads you through the program in about 25 minutes. Nothing in the tour starts a real agent, touches your own ph or writes to `~/.conductor`.
+This page leads you through the program in about 25 minutes. Nothing in the tour starts a real agent, changes your own ph or writes to `~/.conductor`. `make look` only asks your ph for its list of panes.
 
 ## What it is
 
@@ -81,7 +81,9 @@ conductor approve
 
 *`conductor approve`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
 
-Read it, type `yes` and press Enter. Then start the engine:
+Read it, type `yes` and press Enter. Here and in all steps to come, type or paste one line at a time: `approve` throws away what was typed before its question.
+
+Then start the engine:
 
 ```sh
 conductor start
@@ -129,7 +131,13 @@ conductor status
 
 **Right:** anyone may add, but `ship` is "proposed" again: your yes was for the old text.
 
-**Broken:** the new text runs without a question. Take the piece away again with `conductor rm ship`.
+**Broken:** the new text runs without a question.
+
+Take the piece away again before you go on:
+
+```sh
+conductor rm ship
+```
 
 ### 6. A night in one minute
 
@@ -153,13 +161,13 @@ Type `yes`, then look at the right.
 
 ### 7. A question waits for you
 
-`pick-a-colour` stands at the top in amber and asks something. The others go on.
+`pick-a-colour` stands at the top in amber and asks something. The others go on. ph marks the pane of the screen as blocked too, so that it calls you.
 
 ![The bar is on pick-a-colour, which asks: Purple or blue for the links? Three others go on meanwhile.](docs/walkthrough/08-asking.svg)
 
 *`conductor`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
 
-Click the right pane, move the bar to `pick-a-colour` with `k` and press Enter. You are in the agent's own pane. Type `blue` and press Enter.
+Click the right pane, move the bar to `pick-a-colour` with `k` or `j` and press Enter. You are in the agent's own pane. Type `blue` and press Enter.
 
 ![The pane of the agent, with its question in the title and the typed answer blue.](docs/walkthrough/09-its-pane.svg)
 
@@ -171,7 +179,7 @@ Click the right pane, move the bar to `pick-a-colour` with `k` and press Enter. 
 
 ### 8. A failure costs only what hangs on it
 
-`old-links` says that all links are fine. Its check finds a dead one. Wait until it is red, move the bar to it and press Enter.
+`old-links` says that all links are fine. Its check finds a dead one. When it is red, move the bar to it with `k` or `j` and press Enter.
 
 ![The piece old-links in full: why it failed, its fields, and the output of the check of attempt 2: dead link: /about/team.](docs/walkthrough/10-failed.svg)
 
@@ -236,8 +244,8 @@ conductor report --json | head -c 700
 Two pieces of one project, in two folders:
 
 ```sh
-conductor add left -c spec --project demo --check 'sleep 20'
-conductor add right -c site --project demo --check 'sleep 20'
+conductor add left -c spec --project demo --check 'sleep 60'
+conductor add right -c site --project demo --check 'sleep 60'
 conductor approve
 conductor set
 ```
@@ -246,10 +254,15 @@ conductor set
 
 *`conductor set`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
 
-Now let two of one project run, and put it back when both are done:
+While `left` still runs, let two of one project run:
 
 ```sh
 conductor set project=2
+```
+
+When both are done, put it back:
+
+```sh
 conductor set project=1
 ```
 
@@ -260,7 +273,7 @@ conductor set project=1
 ### 13. It tells you when the work runs low
 
 ```sh
-conductor add nap --check 'sleep 40; echo rested'
+conductor add nap --check 'sleep 120; echo rested'
 conductor approve
 ph ls
 ```
@@ -269,13 +282,13 @@ ph ls
 
 *`ph ls`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
 
-**Right:** with fewer than three approved pieces left the head says "low", and the pane of the screen is "blocked" in ph, so ph calls you as it does for an agent. Go straight on to the next step while `nap` sleeps.
+**Right:** with fewer than three approved pieces left the head says "low", and the pane of the screen is "blocked" in ph, so ph calls you as it does for an agent. `nap` sleeps for two minutes, and the next step needs it.
 
 **Broken:** the head says "low" and ph does not mark the pane.
 
 ### 14. Kill the engine, lose nothing
 
-While `nap` still runs, ask for the number of the engine and kill it. Put the number you see in place of `NUMBER`:
+While `nap` still runs (add and approve it again if it has passed), ask for the number of the engine and kill it. Put the number you see in place of `NUMBER`:
 
 ```sh
 conductor start
@@ -293,7 +306,7 @@ conductor start
 conductor report | grep nap
 ```
 
-![The report has one single line for nap: 40 seconds, attempt 1, passed.](docs/walkthrough/18-taken-up.svg)
+![The report has one single line for nap: two minutes, attempt 1, passed.](docs/walkthrough/18-taken-up.svg)
 
 *`conductor report | grep nap`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
 
@@ -304,7 +317,7 @@ conductor report | grep nap
 ### 15. Let it finish
 
 ```sh
-conductor add first --check 'sleep 8'
+conductor add first --check 'sleep 20'
 conductor add second --after first --check true
 conductor approve
 conductor hold
@@ -338,7 +351,14 @@ conductor stop
 
 **Right:** within a few seconds it says "stopped: nothing runs", and the pane of `endless` is gone.
 
-**Broken:** it comes back with something still running. Clean up with `conductor rm endless` and `conductor go`.
+**Broken:** it comes back with something still running.
+
+Clean up before you go on:
+
+```sh
+conductor rm endless
+conductor go
+```
 
 ### 17. A broken list starts nothing
 
@@ -359,7 +379,7 @@ cp saved.jsonl data/log.jsonl
 conductor status
 ```
 
-**Right:** the shell and the screen name the file and the line, and nothing starts until it is right again. With the copy back the message goes.
+**Right:** the shell names the file and the line, and the screen as much of it as fits. With the copy back the message goes. Until then nothing would start.
 
 **Broken:** it goes on as if nothing were wrong, or forgets pieces.
 
@@ -395,7 +415,20 @@ bin/conductor start
 bin/conductor
 ```
 
-It reads nothing in your repository and writes nothing there. Your command does what it always does. To undo all of it:
+The conductor asks git for the name of the repository. It reads nothing else there and writes nothing. Your command does what it always does.
+
+When that works, press `q` and try one small piece with a real agent, in a worktree that you can throw away. This spends your plan, and the agent has all the rights it has when you start it yourself. Watch it:
+
+```sh
+bin/conductor add small -c ~/PATH/TO/WORKTREE --agent claude --model FULL-MODEL-NAME --brief 'What it shall do.' --check 'make test'
+bin/conductor set agents=on
+bin/conductor approve
+bin/conductor
+```
+
+What the agent changes is undone with git, or with the worktree. The conductor starts the program `claude` that it finds on the `PATH`. An alias or a function of your shell with that name does not count.
+
+To undo all of it, with or without the agent, press `q` in the screen and then:
 
 ```sh
 bin/conductor stop
@@ -403,16 +436,6 @@ kill $(bin/conductor status --json | python3 -c 'import json, sys; print(json.lo
 rm -r tmp/try
 unset CONDUCTOR_DIR
 ```
-
-Then one small piece with a real agent, in a worktree that you can throw away. This spends your plan, and the agent has all the rights it has when you start it yourself. Watch it:
-
-```sh
-bin/conductor add small -c ~/PATH/TO/WORKTREE --agent claude --model FULL-MODEL-NAME --brief 'What it shall do.' --check 'make test'
-bin/conductor set agents=on
-bin/conductor approve
-```
-
-What the agent changes is undone with git, or with the worktree. The conductor starts the program `claude` that it finds on the `PATH`. An alias or a function of your shell with that name does not count. `bin/conductor set agents=off` turns agents off again.
 
 ## What is not there
 

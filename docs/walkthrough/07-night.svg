@@ -24,8 +24,6 @@
 <text x="371.2" y="25" fill="#fbb729">›</text>
 <text x="416.3" y="25" fill="#707078">4</text>
 <text x="434.4" y="25" textLength="36.1" fill="#b0b0ba">fuzz</text>
-<text x="497.6" y="25" fill="#707078">5</text>
-<text x="515.7" y="25" textLength="45.1" fill="#b0b0ba">links</text>
 <text x="10.0" y="45" fill="#58585c">╭</text>
 <text x="19.0" y="45" fill="#58585c">─</text>
 <text x="37.1" y="45" textLength="36.1" fill="#969696">bash</text>

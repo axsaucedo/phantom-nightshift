@@ -197,14 +197,14 @@
 <text x="1346.4" y="65" fill="#543880">╮</text>
 <text x="1355.5" y="65" fill="#58585c">│</text>
 <text x="10.0" y="85" fill="#6099fe">│</text>
-<text x="19.0" y="85" textLength="659.2" fill="#e6e6e6">{&quot;since&quot;: 1798182604.242078, &quot;until&quot;: 1798182670.398746, &quot;busy&quot;: 46.55137</text>
+<text x="19.0" y="85" textLength="659.2" fill="#e6e6e6">{&quot;since&quot;: 1798183544.3781471, &quot;until&quot;: 1798183607.978935, &quot;busy&quot;: 44.6770</text>
 <text x="678.2" y="85" fill="#6099fe">│</text>
 <text x="687.2" y="85" fill="#58585c">│</text>
 <text x="696.3" y="85" fill="#543880">│</text>
 <text x="1346.4" y="85" fill="#543880">│</text>
 <text x="1355.5" y="85" fill="#58585c">│</text>
 <text x="10.0" y="105" fill="#6b92fe">│</text>
-<text x="19.0" y="105" textLength="659.2" fill="#e6e6e6">038230896, &quot;idle_with_work&quot;: 2.0006392002105713, &quot;idle_empty&quot;: 17.6046583</text>
+<text x="19.0" y="105" textLength="659.2" fill="#e6e6e6">48206329346, &quot;idle_with_work&quot;: 0.9940483570098877, &quot;idle_empty&quot;: 17.92969</text>
 <text x="678.2" y="105" fill="#6b92fe">│</text>
 <text x="687.2" y="105" fill="#58585c">│</text>
 <text x="696.3" y="105" fill="#543880">│</text>
@@ -217,14 +217,14 @@
 <text x="1346.4" y="105" fill="#543880">│</text>
 <text x="1355.5" y="105" fill="#58585c">│</text>
 <text x="10.0" y="125" fill="#758dfe">│</text>
-<text x="19.0" y="125" textLength="659.2" fill="#e6e6e6">65249634, &quot;runs&quot;: [{&quot;id&quot;: &quot;read-the-spec&quot;, &quot;attempt&quot;: 1, &quot;start&quot;: 1798182</text>
+<text x="19.0" y="125" textLength="659.2" fill="#e6e6e6">1314697266, &quot;runs&quot;: [{&quot;id&quot;: &quot;read-the-spec&quot;, &quot;attempt&quot;: 1, &quot;start&quot;: 17981</text>
 <text x="678.2" y="125" fill="#758dfe">│</text>
 <text x="687.2" y="125" fill="#58585c">│</text>
 <text x="696.3" y="125" fill="#543880">│</text>
 <text x="1346.4" y="125" fill="#543880">│</text>
 <text x="1355.5" y="125" fill="#58585c">│</text>
 <text x="10.0" y="145" fill="#7d88fe">│</text>
-<text x="19.0" y="145" textLength="659.2" fill="#e6e6e6">604.65342, &quot;end&quot;: 1798182615.2248735, &quot;result&quot;: &quot;passed&quot;, &quot;why&quot;: &quot;&quot;}, {&quot;i</text>
+<text x="19.0" y="145" textLength="650.2" fill="#e6e6e6">83544.486227, &quot;end&quot;: 1798183555.2709467, &quot;result&quot;: &quot;passed&quot;, &quot;why&quot;: &quot;&quot;},</text>
 <text x="678.2" y="145" fill="#7d88fe">│</text>
 <text x="687.2" y="145" fill="#58585c">│</text>
 <text x="696.3" y="145" fill="#543880">│</text>
@@ -235,14 +235,14 @@
 <text x="1346.4" y="145" fill="#543880">│</text>
 <text x="1355.5" y="145" fill="#58585c">│</text>
 <text x="10.0" y="165" fill="#8584fe">│</text>
-<text x="19.0" y="165" textLength="659.2" fill="#e6e6e6">d&quot;: &quot;pick-a-colour&quot;, &quot;attempt&quot;: 1, &quot;start&quot;: 1798182604.65342, &quot;end&quot;: 1798</text>
+<text x="19.0" y="165" textLength="650.2" fill="#e6e6e6">{&quot;id&quot;: &quot;pick-a-colour&quot;, &quot;attempt&quot;: 1, &quot;start&quot;: 1798183544.486228, &quot;end&quot;:</text>
 <text x="678.2" y="165" fill="#8584fe">│</text>
 <text x="687.2" y="165" fill="#58585c">│</text>
 <text x="696.3" y="165" fill="#543880">│</text>
 <text x="1346.4" y="165" fill="#543880">│</text>
 <text x="1355.5" y="165" fill="#58585c">│</text>
 <text x="10.0" y="185" fill="#8b81ff">│</text>
-<text x="19.0" y="185" textLength="659.2" fill="#e6e6e6">182625.548276, &quot;result&quot;: &quot;passed&quot;, &quot;why&quot;: &quot;&quot;}, {&quot;id&quot;: &quot;old-links&quot;, &quot;attem</text>
+<text x="19.0" y="185" textLength="659.2" fill="#e6e6e6">1798183565.517207, &quot;result&quot;: &quot;passed&quot;, &quot;why&quot;: &quot;&quot;}, {&quot;id&quot;: &quot;old-links&quot;, &quot;a</text>
 <text x="678.2" y="185" fill="#8b81ff">│</text>
 <text x="687.2" y="185" fill="#58585c">│</text>
 <text x="696.3" y="185" fill="#543880">│</text>
@@ -253,7 +253,7 @@
 <text x="1346.4" y="185" fill="#543880">│</text>
 <text x="1355.5" y="185" fill="#58585c">│</text>
 <text x="10.0" y="205" fill="#907dff">│</text>
-<text x="19.0" y="205" textLength="650.2" fill="#e6e6e6">pt&quot;: 1, &quot;start&quot;: 1798182604.6534212, &quot;end&quot;: 1798182612.312195, &quot;result&quot;:</text>
+<text x="19.0" y="205" textLength="659.2" fill="#e6e6e6">ttempt&quot;: 1, &quot;start&quot;: 1798183544.486228, &quot;end&quot;: 1798183552.1659675, &quot;resul</text>
 <text x="678.2" y="205" fill="#907dff">│</text>
 <text x="687.2" y="205" fill="#58585c">│</text>
 <text x="696.3" y="205" fill="#543880">│</text>
@@ -264,7 +264,7 @@
 <text x="1346.4" y="205" fill="#543880">│</text>
 <text x="1355.5" y="205" fill="#58585c">│</text>
 <text x="10.0" y="225" fill="#957bff">│</text>
-<text x="19.0" y="225" textLength="659.2" fill="#e6e6e6">&quot;failed&quot;, &quot;why&quot;: &quot;its check ended with 1: dead link: /about/team&quot;}, {&quot;id&quot;</text>
+<text x="19.0" y="225" textLength="659.2" fill="#e6e6e6">t&quot;: &quot;failed&quot;, &quot;why&quot;: &quot;its check ended with 1: dead link: /about/team&quot;}, {</text>
 <text x="678.2" y="225" fill="#957bff">│</text>
 <text x="687.2" y="225" fill="#58585c">│</text>
 <text x="696.3" y="225" fill="#543880">│</text>
@@ -275,25 +275,25 @@
 <text x="1346.4" y="225" fill="#543880">│</text>
 <text x="1355.5" y="225" fill="#58585c">│</text>
 <text x="10.0" y="245" fill="#9a78ff">│</text>
-<text x="19.0" y="245" textLength="659.2" fill="#e6e6e6">: &quot;long-test&quot;, &quot;attempt&quot;: 1, &quot;start&quot;: 1798182607.8110259, &quot;end&quot;: 17981826</text>
+<text x="19.0" y="245" textLength="659.2" fill="#e6e6e6">&quot;id&quot;: &quot;long-test&quot;, &quot;attempt&quot;: 1, &quot;start&quot;: 1798183547.637818, &quot;end&quot;: 17981</text>
 <text x="678.2" y="245" fill="#9a78ff">│</text>
 <text x="687.2" y="245" fill="#58585c">│</text>
 <text x="696.3" y="245" fill="#543880">│</text>
 <text x="714.3" y="245" fill="#16633e">●</text>
 <text x="732.4" y="245" textLength="45.1" fill="#58585d">lexer</text>
 <text x="867.8" y="245" textLength="54.2" fill="#16633e">passed</text>
-<text x="958.1" y="245" textLength="63.2" fill="#38383c">took 9s</text>
+<text x="958.1" y="245" textLength="63.2" fill="#38383c">took 8s</text>
 <text x="1346.4" y="245" fill="#543880">│</text>
 <text x="1355.5" y="245" fill="#58585c">│</text>
 <text x="10.0" y="265" fill="#9d76ff">│</text>
-<text x="19.0" y="265" textLength="397.3" fill="#e6e6e6">23.0341783, &quot;result&quot;: &quot;passed&quot;, &quot;why&quot;: &quot;&quot;},$</text>
+<text x="19.0" y="265" textLength="397.3" fill="#e6e6e6">83562.949872, &quot;result&quot;: &quot;passed&quot;, &quot;why&quot;: &quot;&quot;$</text>
 <text x="678.2" y="265" fill="#9d76ff">│</text>
 <text x="687.2" y="265" fill="#58585c">│</text>
 <text x="696.3" y="265" fill="#543880">│</text>
 <text x="714.3" y="265" fill="#16633e">●</text>
 <text x="732.4" y="265" textLength="63.2" fill="#58585d">printer</text>
 <text x="867.8" y="265" textLength="54.2" fill="#16633e">passed</text>
-<text x="958.1" y="265" textLength="72.2" fill="#38383c">took 16s</text>
+<text x="958.1" y="265" textLength="72.2" fill="#38383c">took 15s</text>
 <text x="1346.4" y="265" fill="#543880">│</text>
 <text x="1355.5" y="265" fill="#58585c">│</text>
 <text x="10.0" y="285" fill="#a074ff">│</text>
@@ -303,7 +303,7 @@
 <text x="714.3" y="285" fill="#16633e">●</text>
 <text x="732.4" y="285" textLength="117.4" fill="#58585d">pick-a-colour</text>
 <text x="867.8" y="285" textLength="54.2" fill="#16633e">passed</text>
-<text x="958.1" y="285" textLength="72.2" fill="#38383c">took 20s</text>
+<text x="958.1" y="285" textLength="72.2" fill="#38383c">took 21s</text>
 <text x="1346.4" y="285" fill="#543880">│</text>
 <text x="1355.5" y="285" fill="#58585c">│</text>
 <text x="10.0" y="305" fill="#a373ff">│</text>

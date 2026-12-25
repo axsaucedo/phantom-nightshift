@@ -1,4 +1,4 @@
-"""Makes the pictures of WALKTHROUGH.md: python3 docs/walkthrough/render.py. It takes about five minutes.
+"""Makes the pictures of WALKTHROUGH.md: python3 docs/walkthrough/render.py. It takes about eight minutes.
 
 It opens the playground of 'make try' in a pseudo terminal, types what the walkthrough says, and draws the cells of that terminal as they are at that moment. Nothing in the pictures is written by hand.
 """
@@ -261,8 +261,8 @@ def main():
     t.shot("14-json")
 
     t.run("clear")
-    t.run("conductor add left -c spec --project demo --check 'sleep 20'", "added left")
-    t.run("conductor add right -c site --project demo --check 'sleep 20'", "added right")
+    t.run("conductor add left -c spec --project demo --check 'sleep 60'", "added left")
+    t.run("conductor add right -c site --project demo --check 'sleep 60'", "added right")
     t.approve()
     t.until({"left": "checking"})
     t.run("clear")
@@ -274,7 +274,7 @@ def main():
     t.run("conductor set project=1", "project=1")
 
     t.run("clear")
-    t.run("conductor add nap --check 'sleep 40; echo rested'", "added nap")
+    t.run("conductor add nap --check 'sleep 120; echo rested'", "added nap")
     t.approve()
     t.until({"nap": "checking"})
     t.run("clear")
@@ -292,7 +292,7 @@ def main():
     t.shot("18-taken-up")
 
     t.run("clear")
-    t.run("conductor add first --check 'sleep 8'", "added first")
+    t.run("conductor add first --check 'sleep 20'", "added first")
     t.run("conductor add second --after first --check true", "added second")
     t.approve()
     t.run("clear")
