@@ -72,7 +72,7 @@ def check_a_person_at_the_screen():
     bench.ph("send", "screen", "--key", "Down")
     bench.wait_for(lambda: bar(read()) == "one")  # proposed stands below waiting
     bench.ph("send", "screen", "a")
-    sees("Type yes to approve 1:")
+    bench.wait_for(lambda: read().rstrip().endswith("Type yes to approve 1:"))  # the first question, with its answer, is still there
     bench.ph("send", "screen", "no", "--enter")
     sees("one was not approved")
     bench.ph("send", "screen", "q")
@@ -139,7 +139,7 @@ def check_screen_colours():
             t.wait(lambda: bar(t.text()) == "bad")
             glows = [(x, y) for y in range(t.h) for x in range(t.w) if t.cells[y][x].text and t.cells[y][x].text in "╭╮╰╯│─▌"]
             assert len(glows) > 2 * t.h + t.w and {(x, y) for x in (0, t.w - 1) for y in range(t.h)} <= set(glows), t.text()
-            for word in ("conductor", "j k", "enter", "a approve", "q leave"):
+            for word in ("conductor", "j k", "Enter", "a approve", "q leave"):
                 x, y = t.at(word)
                 glows += [(x + i, y) for i, c in enumerate(word.replace(" approve", "").replace(" leave", "")) if c != " "]
             for x, y in glows:

@@ -227,6 +227,16 @@ def check_approve_only_what_was_shown():
     assert {id: p["approved"] for id, p in rows(here).items()} == {"a": True, "b": False, "d": False}
 
 
+def check_typed_before_the_question():
+    """Intent 4. Source: own rule. A yes that was typed before approve asks answers nothing: the piece was not seen yet. One after the question does."""
+    here = bench.place()
+    do(here, "add", "a", "--check", "true")
+    for ahead in "yes", "yes\nyes":
+        r = bench.at_terminal(here, "no", "approve", ahead=ahead)
+        assert r.returncode == 1 and not rows(here)["a"]["approved"], r
+    assert bench.at_terminal(here, "yes", "approve", ahead="no").returncode == 0 and rows(here)["a"]["approved"]
+
+
 def check_only_a_person():
     """Intent 4. Source: exit status. approve, set and go refuse without a terminal and inside a piece, and write nothing; hold and reading are for anyone."""
     here = bench.place()

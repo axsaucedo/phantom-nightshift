@@ -143,7 +143,7 @@ class Screen:
             used = sum(look.cells(text) for text, _ in runs)
             runs = runs if used <= w - 3 else look.fit(runs, w - 3)
             return look.paint([(left + "─", "glow"), *runs, ("─" * (w - 3 - used) + right, "glow")], 0, y)
-        keys = (("j k", "scroll"), ("q", "back")) if self.full else (("j k", "move"), ("enter", "open"), ("a", "approve"), ("q", "leave"))
+        keys = (("j k", "scroll"), ("q", "back")) if self.full else (("j k", "move"), ("Enter", "open"), ("a", "approve"), ("q", "leave"))
         foot = [run for i, (key, what) in enumerate(keys) for run in ((" · " if i else " ", "faint"), (key, "glow"), (" " + what, "dim"))] + [(" ", None)]
         free = w - 6 - sum(look.cells(text) for text, _ in foot) - len(self.spot)
         if self.spot and free > 0:

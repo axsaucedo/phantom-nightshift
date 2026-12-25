@@ -127,8 +127,8 @@ def conductor(here, *args, home=MAIN, stdin="", limit=LIMIT, **more):
     return subprocess.run([CONDUCTOR, *args], env=conductor_env(here, home, **more), cwd=here, input=stdin, capture_output=True, text=True, timeout=limit)
 
 
-def at_terminal(here, answer, *args, home=MAIN, limit=LIMIT, meanwhile=None, **more):
-    """Runs it at a terminal of its own and types the answer. stdout has all that the terminal showed, the answer too. meanwhile() is called while it asks for 'yes', before the answer is typed."""
+def at_terminal(here, answer, *args, home=MAIN, limit=LIMIT, meanwhile=None, ahead=None, **more):
+    """Runs it at a terminal of its own and types the answer, after the question if it is approve. stdout has all that the terminal showed, the answer too. meanwhile() is called while it asks for 'yes', before the answer is typed. ahead is typed before the program begins."""
     e = conductor_env(here, home, **more)
     pid, fd = pty.fork()
     if pid == 0:
@@ -138,13 +138,15 @@ def at_terminal(here, answer, *args, home=MAIN, limit=LIMIT, meanwhile=None, **m
         finally:
             os._exit(127)
     shown, status, end = b"", None, time.monotonic() + limit
+    asked = b"Type yes to approve" if "approve" in args else b""
     try:
-        if not meanwhile:
-            os.write(fd, answer.encode() + b"\n")
+        if ahead is not None:
+            os.write(fd, ahead.encode() + b"\n")
         while True:
-            if meanwhile and b"yes" in shown:
-                meanwhile()
-                meanwhile = None
+            if asked is not None and asked in shown:
+                asked = None
+                if meanwhile:
+                    meanwhile()
                 os.write(fd, answer.encode() + b"\n")
             if select.select([fd], [], [], 0.1)[0]:
                 try:
