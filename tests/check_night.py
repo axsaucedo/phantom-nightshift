@@ -447,3 +447,20 @@ def check_big_output():
     assert most < 100_000, f"{most} KB"
     told = open(here + "/a/brief").read()
     assert told.count("long ") == 30_000 and "the last words" in told and "the last words" in status(here)[1]["a"]["why"]
+
+
+def check_clock_that_jumps():
+    """Intent 6. Source: spec. A clock that jumped by three hours, seen in the times of the files, ends no healthy agent and no check; the seconds that count are those of the clock that stands still in sleep, CLOCK_UPTIME_RAW."""
+    assert abs(time.monotonic() - time.clock_gettime(time.CLOCK_UPTIME_RAW)) < 1
+    here = bench.place()
+    give(here, agent("a", "mark begin a", "state working", "wait go", "exit", check="echo begin check $$ >> marks; while [ ! -e on ]; do sleep 0.1; done", timeout=60), tries=1)
+    night.engine(here)
+    for job, many in (("agent", 1), ("check", 2)):
+        bench.wait_for(lambda: len(bench.marks(here + "/a/marks")) == many)
+        past = time.time() - 3 * 3600
+        for name in os.listdir(f"{here}/data/runs/a/1/{job}"):
+            os.utime(f"{here}/data/runs/a/1/{job}/{name}", (past, past))
+        time.sleep(2)
+        assert night.ours(here) and not os.path.exists(f"{here}/data/runs/a/1/{job}/over"), job
+        night.hold(here, "a/" + {"agent": "go", "check": "on"}[job])
+    assert wait_end(here) == {"a": "passed"} and ends(here, "a") == ["passed"]

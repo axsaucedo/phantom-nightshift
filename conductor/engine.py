@@ -147,32 +147,33 @@ def close(job, panes):
         return True
 
 
-def watch(job, id, entry, shown, now, quiet):
+def watch(job, id, entry, shown, quiet):
     """Looks after a job that runs, and says so in 'over' if it is to end. shown is its pane in ph, None if ph does not say."""
     if os.path.exists(job + "/over") or not os.path.exists(job + "/started"):
         return
-    # asked: seconds in which it asked. since: when the question that is open began.
+    # All in the seconds that the wrapper counts. asked: how long it asked. since: when the question that is open began.
+    now = float(read(job + "/wrapper") or 0)
     notes = load(job + "/notes", {"worked": False, "asked": 0, "since": None, "message": ""})
     old, state = dict(notes), shown and shown["state"]
     if job.endswith("/agent") and shown:
         if state == "blocked":
-            notes["since"] = notes["since"] or now
-        elif notes["since"]:
+            notes["since"] = now if notes["since"] is None else notes["since"]
+        elif notes["since"] is not None:
             notes["asked"] += now - notes["since"]
             notes["since"] = None
         notes["worked"] = notes["worked"] or state == "working"
         notes["message"] = shown["message"]
         if state in ("done", "error") or state == "idle" and notes["worked"]:
-            quiet.setdefault(job, now)
+            quiet.setdefault(job, time.monotonic())
         else:
             quiet.pop(job, None)
     if notes != old:
         put(job + "/notes", json.dumps(notes))
     if state == "blocked" and limit_words(brief(id, entry), shown["message"], ph.call("read", pane(job))):
         put(job + "/over", "limit")
-    elif job in quiet and now - quiet[job] >= SETTLED:
+    elif job in quiet and time.monotonic() - quiet[job] >= SETTLED:
         put(job + "/over", "done")
-    elif now - written(job + "/started") - notes["asked"] - (now - notes["since"] if notes["since"] else 0) > entry["piece"]["timeout"]:
+    elif (now if notes["since"] is None else notes["since"]) - notes["asked"] > entry["piece"]["timeout"]:
         put(job + "/over", "time")
 
 
@@ -250,7 +251,7 @@ def advance(id, entry, state, panes, now, quiet):
             living(folder)
             return None
         if stands == "runs":
-            watch(job, id, entry, panes and panes.get(pane(job)), now, quiet)
+            watch(job, id, entry, panes and panes.get(pane(job)), quiet)
             return None
         if close(job, panes):
             return None

@@ -2,7 +2,7 @@
 
 JOB is a folder in the attempt's folder. The files there:
 job.json    what to run, written by the engine
-wrapper     locked as long as the wrapper lives; its time is when it was last alive
+wrapper     locked as long as the wrapper lives; its time is when it was last alive, its text the seconds that the job has run
 alive       locked by the program and all that it leaves behind
 started     the process group of the program. A job with this file never begins again
 over        written by the engine: end it, and why
@@ -107,7 +107,8 @@ def main(args):
     if not pid:
         os.close(go)
         child(spec, job, wait)
-    status, shown, beat = None, 0, time.monotonic()
+    # This clock stands still while the Mac sleeps and does not jump, so neither ends a healthy job.
+    status, shown, born, beat = None, 0, time.monotonic(), 0
 
     def reap():
         nonlocal status
@@ -153,7 +154,7 @@ def main(args):
             os.stat(job + "/wrapper")
             if time.monotonic() - beat > 1:
                 beat = time.monotonic()
-                os.utime(job + "/wrapper")
+                os.pwrite(lock, b"%012.1f" % (beat - born), 0)
         except (FileNotFoundError, NotADirectoryError):
             why = "hangup"  # our files were taken away, and without them nobody can find the program any more
         except OSError:
