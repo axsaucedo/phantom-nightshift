@@ -34,8 +34,8 @@ f=$(/usr/bin/mktemp ROOT/tmp/r.XXXXXXXX)
 printf '%s\\0' "${0##*/}" "$PWD" "$@" > "$f"
 /bin/mv "$f" ROOT/ran/
 """
-# An agent does what ID.sh in its folder says; ID is the first word of its brief. The short sleep lets the process list see it.
-AGENT = RECORD + 'for b; do :; done\nid=${b%% *}\n[ -f "$id.sh" ] && . "./$id.sh"\n/bin/sleep 0.3\nexit 0\n'
+# An agent does what ID.sh in its folder says, or agent.sh; ID is the first word of its brief. The short sleep lets the process list see it.
+AGENT = RECORD + 'for b; do :; done\nid=${b%% *}\nif [ -f "$id.sh" ]; then . "./$id.sh"; elif [ -f agent.sh ]; then /bin/sh ./agent.sh; fi\n/bin/sleep 0.3\nexit 0\n'
 
 
 def script(path, text):
