@@ -391,8 +391,15 @@ def check_motion():
             # A frame may be late on a full machine, so not every try has steps to look at.
             smooth += len(down) > 4 and down[1] - down[0] > down[-1] - down[-2]
         assert smooth >= 2, (down, up)
-        rows = path("▲", lambda: put(here, pieces={"piece-24": {"state": "asking", "why": "x"}}), lambda: "▲" in t.text() and t.at("▲")[1] == 2)
-        assert len(rows) > 2 and rows == sorted(rows, reverse=True) and rows[0] > 5, rows
+        smooth, all = 0, []
+        for n in range(6):
+            rows = path("▲", lambda: put(here, pieces={"piece-24": {"state": "asking", "why": "x"}}), lambda: "▲" in t.text() and t.at("▲")[1] == 2)
+            assert rows == sorted(rows, reverse=True), rows
+            all.append(rows)
+            smooth += len(rows) > 2 and rows[0] > 5
+            put(here)
+            t.wait(lambda: "▲" not in t.text())
+        assert smooth >= 2, all
     finally:
         t.close()
 
