@@ -101,7 +101,8 @@ class Screen:
         self.spot = f"{self.index + 1}/{len(ids)}" if len(lines) > room else ""
         top = self.glide("top", self.top)
         bar = self.glide("bar", at) - top
-        rows = {self.glide(p["id"], y) - top: p for y, p in enumerate(lines) if p}
+        # A piece may be called "left" or "bar" too, so its key is not only its name.
+        rows = {self.glide(("piece", p["id"]), y) - top: p for y, p in enumerate(lines) if p}
         wide = max(min(max(map(len, ids)), width - 17), 1)
         out = []
         for y in range(room):
