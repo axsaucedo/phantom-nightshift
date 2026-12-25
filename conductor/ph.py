@@ -22,7 +22,10 @@ def call(*args, limit=LIMIT, program="ph"):
     finally:
         # The group and not only ph: a child of it that lives on would keep the pipes open.
         if p.returncode is None:
-            os.killpg(p.pid, signal.SIGKILL)
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except OSError:
+                pass  # it has just ended. An error from here would take the place of the exit that a signal has asked for
             p.communicate()
     if p.returncode:
         said = err.decode(errors="replace").strip() or f"it ended with {p.returncode}"

@@ -1,5 +1,5 @@
 """Checks of kills: whatever dies, and in whatever gap between two steps, no piece does its work twice or beside itself, and none is lost."""
-import fcntl, json, os, pathlib, random, shutil, signal, time
+import fcntl, json, os, pathlib, random, shutil, signal, subprocess, time
 
 import bench, night
 from make_reference import make
@@ -324,3 +324,20 @@ def check_runs_are_removed():
             assert not night.ours(here) and not any(map(night.alive, begun(here, "a"))), (what, night.ours(here), begun(here, "a"), night.log(here)[3:])
             assert ends(here, "a") == ["cut-off", "cut-off"] and status(here)[1]["a"]["state"] == "waiting", (what, night.log(here))
         bench.tidy()
+
+
+def check_terminated_as_ph_ends():
+    """Intent 8. Source: processes. SIGTERM ends the engine also when it comes just as a call of ph has ended and nobody has asked for its status yet."""
+    here = bench.place()
+    path = night.gate(here)
+    give(here, {"id": "a", "check": "true"})
+    night.hold(here, "before-a-1-check")
+    pid = night.engine(here, **path)
+    night.reached(here, "before-a-1-check")
+    [call] = [p for p, (_, c) in bench.processes(here + "/gate/ph new").items() if os.getpgid(p) == p]
+    os.kill(pid, signal.SIGSTOP)
+    os.kill(pid, signal.SIGTERM)
+    os.killpg(call, signal.SIGKILL)
+    bench.wait_for(lambda: subprocess.run(["/bin/ps", "-o", "stat=", "-p", str(call)], capture_output=True, text=True).stdout.startswith("Z"))
+    os.kill(pid, signal.SIGCONT)
+    bench.wait_for(lambda: not night.alive(pid), what="the end of the engine")
