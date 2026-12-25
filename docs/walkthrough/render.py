@@ -2,13 +2,16 @@
 
 It opens the playground of 'make try' in a pseudo terminal, types what the walkthrough says, and draws the cells of that terminal as they are at that moment. Nothing in the pictures is written by hand.
 """
-import html, json, os, re, sys, time
+import html, json, os, re, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, REPO + "/tests")
 import bench, playground
 from terminal import Cell, Terminal
+
+DEMO = HERE + "/demo"
+CONDUCTOR = DEMO + " conductor"
 
 ESCAPE = re.compile(r"\x1b\[([?>=<]?)([0-9;:]*)[ -/]*([@-~])|\x1b[\]P_^].*?(?:\x1b\\|\x07)|\x1b[^\[\]P_^]|[\x00-\x1f\x7f]|[^\x00-\x1f\x7f]", re.S)
 CUT = re.compile(r"\x1b(?:\[[?>=<]?[0-9;:]*[ -/]*|[\]P_^](?:(?!\x1b\\|\x07).)*)?\Z", re.S)
@@ -102,9 +105,10 @@ def save(t, name):
 
 class Tour:
     def __init__(self, w=150, h=38):
-        self.here = playground.prepare()
-        self.t = Screen([bench.PH, "attach"], bench.env(COLORTERM="truecolor"), self.here, w, h)
-        self.t.see("$")
+        self.here = playground.HERE
+        self.t = Screen([DEMO], {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": os.path.expanduser("~"), "TERM": "xterm-256color", "COLORTERM": "truecolor", "LANG": "en_US.UTF-8"}, "/", w, h)
+        self.t.see("$", "conductor add hello")
+        self.rest(2)
 
     def rest(self, seconds=1):
         end = time.monotonic() + seconds
@@ -143,7 +147,7 @@ class Tour:
     def screen(self):
         self.click("conductor · ", last=True)
 
-    def approve(self, command="conductor approve"):
+    def approve(self, command=CONDUCTOR + " approve"):
         self.run(command, "Type yes to approve")
         self.run("yes", "approved ")
 
@@ -151,7 +155,7 @@ class Tour:
         """Waits for what the program itself says in 'status --json'."""
         def look():
             self.t.read()
-            now = {p["id"]: p["state"] for p in json.loads(bench.conductor(self.here, "status", "--json").stdout)["pieces"]}
+            now = {p["id"]: p["state"] for p in json.loads(subprocess.run([DEMO, "conductor", "status", "--json"], capture_output=True, text=True).stdout)["pieces"]}
             return all(now.get(k) == v for k, v in what.items())
         bench.wait_for(look, what=str(what))
         self.rest(1.5)
@@ -192,40 +196,37 @@ def small_night():
     save(t, "22-small-night")
 
 
-def main():
-    look()
-    bench.stop()
+def tour():
     t = Tour()
-    t.run("ph new --right conductor", "conductor add hello")
     t.shot("02-playground")
 
     t.shell()
     t.run("clear")
-    t.run("conductor add one.json", "added sums")
-    t.run("conductor approve", "Type yes to approve 1")
+    t.run(f"{CONDUCTOR} add {t.here}/one.json", "added sums")
+    t.run(f"{CONDUCTOR} approve", "Type yes to approve 1")
     t.shot("03-approve")
     t.run("yes", "approved sums")
-    t.run("conductor start", "the engine runs now")
+    t.run(f"{CONDUCTOR} start", "the engine runs now")
     t.until({"sums": "passed"})
     t.shot("04-passed")
 
     t.run("clear")
-    t.run("conductor add ship --check 'echo shipped'", "added ship")
-    t.run("echo yes | conductor approve", "only a person")
-    t.run("conductor approve", "Type yes to approve 1")
+    t.run(f"{CONDUCTOR} add ship --check 'echo shipped'", "added ship")
+    t.run(f"echo yes | {CONDUCTOR} approve", "only a person")
+    t.run(f"{CONDUCTOR} approve", "Type yes to approve 1")
     t.run("no", "nothing was approved")
     t.shot("05-only-you")
     t.approve()
     t.until({"ship": "passed"})
     t.run("clear")
-    t.run("""echo '[{"id": "ship", "folder": ".", "check": "echo something else"}]' | conductor add -""", "to be approved")
-    t.run("conductor status", "not approved")
+    t.run(f"""echo '[{{"id": "ship", "folder": "{t.here}", "check": "echo something else"}}]' | {CONDUCTOR} add -""", "to be approved")
+    t.run(f"{CONDUCTOR} status", "not approved")
     t.shot("06-changed")
-    t.run("conductor rm ship")
+    t.run(f"{CONDUCTOR} rm ship")
 
     t.run("clear")
-    t.run("conductor add night.json", "to be approved")
-    t.run("conductor set agents=on", "agents=on")
+    t.run(f"{CONDUCTOR} add {t.here}/night.json", "to be approved")
+    t.run(f"{CONDUCTOR} set agents=on", "agents=on")
     t.approve()
     t.run("clear")
     t.screen()
@@ -251,77 +252,82 @@ def main():
 
     t.shell()
     t.run("clear")
-    t.run("cat lexer/told.txt", "You have tried this before")
+    t.run(f"cat {t.here}/lexer/told.txt", "You have tried this before")
     t.shot("12-second-try")
     t.run("clear")
-    t.run("conductor report", "long-test")
+    t.run(f"{CONDUCTOR} report", "long-test")
     t.shot("13-report")
     t.run("clear")
-    t.run("conductor report --json | head -c 700", "idle_with_work")
+    t.run(f"{CONDUCTOR} report --json | head -c 700", "idle_with_work")
     t.shot("14-json")
 
     t.run("clear")
-    t.run("conductor add left -c spec --project demo --check 'sleep 60'", "added left")
-    t.run("conductor add right -c site --project demo --check 'sleep 60'", "added right")
+    t.run(f"{CONDUCTOR} add left -c {t.here}/spec --project demo --check 'sleep 60'", "added left")
+    t.run(f"{CONDUCTOR} add right -c {t.here}/site --project demo --check 'sleep 60'", "added right")
     t.approve()
     t.until({"left": "checking"})
     t.run("clear")
-    t.run("conductor set", "project=1")
+    t.run(f"{CONDUCTOR} set", "project=1")
     t.shot("15-limits")
-    t.run("conductor set project=2", "project=2")
+    t.run(f"{CONDUCTOR} set project=2", "project=2")
     t.until({"right": "checking"})
     t.until({"left": "passed", "right": "passed"})
-    t.run("conductor set project=1", "project=1")
+    t.run(f"{CONDUCTOR} set project=1", "project=1")
 
     t.run("clear")
-    t.run("conductor add nap --check 'sleep 120; echo rested'", "added nap")
+    t.run(f"{CONDUCTOR} add nap --check 'sleep 120; echo rested'", "added nap")
     t.approve()
     t.until({"nap": "checking"})
     t.run("clear")
-    t.run("ph ls", "nap-1")
+    t.run(DEMO + " ph ls", "nap-1")
     t.shot("16-low")
     t.run("clear")
-    t.run("conductor start", "process")
-    pid = re.search("runs already, process ([0-9]+)", t.t.text())[1]
-    t.run(f"kill -9 {pid}", "no engine")
+    t.run(f"""kill -9 $({CONDUCTOR} status --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["engine"]["pid"])')""", "no engine")
     t.shot("17-killed")
-    t.run("conductor start", "runs now")
+    t.run(f"{CONDUCTOR} start", "runs now")
     t.until({"nap": "passed"})
     t.run("clear")
-    t.run("conductor report | grep nap", "passed")
+    t.run(f"{CONDUCTOR} report | grep nap", "passed")
     t.shot("18-taken-up")
 
     t.run("clear")
-    t.run("conductor add first --check 'sleep 20'", "added first")
-    t.run("conductor add second --after first --check true", "added second")
+    t.run(f"{CONDUCTOR} add first --check 'sleep 20'", "added first")
+    t.run(f"{CONDUCTOR} add second --after first --check true", "added second")
     t.approve()
     t.run("clear")
-    t.run("conductor hold")
+    t.run(f"{CONDUCTOR} hold")
     t.until({"first": "passed", "second": "waiting"})
     t.shot("19-hold")
-    t.run("conductor go")
+    t.run(f"{CONDUCTOR} go")
     t.until({"second": "passed"})
     t.run("clear")
-    t.run("conductor add endless --check 'sleep 600'", "added endless")
+    t.run(f"{CONDUCTOR} add endless --check 'sleep 600'", "added endless")
     t.approve()
     t.until({"endless": "checking"})
     t.run("clear")
-    t.run("conductor stop", "stopped: nothing runs")
+    t.run(f"{CONDUCTOR} stop", "stopped: nothing runs")
     t.shot("20-stop")
-    t.run("conductor rm endless")
-    t.run("conductor go")
+    t.run(f"{CONDUCTOR} rm endless")
+    t.run(f"{CONDUCTOR} go")
 
     t.run("clear")
-    t.run("cp data/log.jsonl saved.jsonl")
-    t.run("echo rubbish >> data/log.jsonl")
-    t.run("conductor status")
+    t.run(f"cp {t.here}/data/log.jsonl {t.here}/saved.jsonl")
+    t.run(f"echo rubbish >> {t.here}/data/log.jsonl")
+    t.run(f"{CONDUCTOR} status")
     t.shot("21-broken")
-    t.run("cp saved.jsonl data/log.jsonl")
-    t.run("conductor status")
-    t.run("ph kill-server")
+    t.run(f"cp {t.here}/saved.jsonl {t.here}/data/log.jsonl")
+    t.run(f"{CONDUCTOR} status")
+    subprocess.run([DEMO, "end"], check=True)
     t.t.end()
-    bench.tidy()
-    small_night()
+
+
+def main():
+    """All pictures, or some: render.py tour, and look and small_night for the first and the last."""
+    if os.path.exists(playground.HERE):
+        sys.exit("the playground is open; end it first: " + DEMO + " end")
+    for name in sys.argv[1:] or ("look", "tour", "small_night"):
+        globals()[name]()
+        bench.stop()
 
 
 if __name__ == "__main__":

@@ -13,7 +13,8 @@ import atexit, itertools, json, os, pty, select, shutil, signal, subprocess, sys
 TESTS = os.path.dirname(os.path.abspath(__file__))
 CONDUCTOR = os.path.abspath(os.environ.get("CONDUCTOR_BIN") or os.path.dirname(TESTS) + "/bin/conductor")
 PH = os.path.realpath(shutil.which("ph") or os.path.expanduser("~/.local/bin/ph"))
-ROOT = os.path.realpath(os.path.expanduser("~")) + f"/.ph-conductor-{os.getpid()}"
+# The playground has a folder that stays, so that it can be reached from any shell.
+ROOT = os.environ.get("BENCH_ROOT") or os.path.realpath(os.path.expanduser("~")) + f"/.ph-conductor-{os.getpid()}"
 MAIN = ROOT + "/ph"  # the folder of the daemon that the whole run shares; a daemon is named by its folder
 AGENTS = ("claude", "codex", "copilot")
 LIMIT = 120  # seconds; the machine is shared and slow, so only a hang should reach it
