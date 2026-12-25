@@ -447,7 +447,16 @@ def stop():
         # After the mode, so all that was ever started has its folder by now.
         for folder in attempts():
             if not any(os.path.exists(f"{folder}/{c}/exit") and ended(f"{folder}/{c}")["why"] in ("itself", "time") for c in CHECKS) and not os.path.exists(folder + "/stop"):
-                put(folder + "/stop", "")
+                try:
+                    put(folder + "/stop", "")
+                except OSError:
+                    # No room for the mark, as on a full disk. A wrapper ends its program too when ph closes its pane.
+                    try:
+                        panes = ph.panes()
+                        for job in jobs(folder):
+                            close(job, panes)
+                    except ValueError:
+                        pass  # ph does not answer: tried again until the time is up
         left = [pane(job) for folder in attempts() for job in living(folder)] or [folder for folder in gone() if still_open(folder, ph.panes())]
         if not left:
             break

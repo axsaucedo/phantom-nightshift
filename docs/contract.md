@@ -17,7 +17,7 @@ The checks are written against this page and not against the code. When the two 
 | `start` | starts the engine without a terminal and returns when it is up. If one runs already it says so and exits with 0 | anyone |
 | `run` | the engine in the foreground, until SIGTERM or SIGINT. The pieces that run go on in their panes | anyone |
 | `hold` | what runs finishes, nothing more starts | anyone |
-| `stop` | ends everything that runs, now, and starts nothing more. It returns when nothing runs, or fails after 30 s. It works without an engine and with a broken list too: it looks in `runs/` and puts a file `stop` in every attempt that is not over, which holds for its agent and its check. It writes their ends if the list can be read. If another program holds the lock of the log it still ends what runs, and then fails | anyone |
+| `stop` | ends everything that runs, now, and starts nothing more. It returns when nothing runs, or fails after 30 s. It works without an engine and with a broken list too: it looks in `runs/` and puts a file `stop` in every attempt that is not over, which holds for its agent and its check. It writes their ends if the list can be read. If another program holds the lock of the log, or nothing can be written, as on a full disk, it still ends what runs, and then fails | anyone |
 | `go` | after hold or stop: start again | a person at a terminal |
 | `status [--json]` | the list and what each piece waits for | anyone |
 | `report [--since 12h] [--json]` | what ran, how it ended, and when nothing ran. Without `--since`: from the last approval | anyone |

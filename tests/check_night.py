@@ -391,6 +391,30 @@ def check_folder_that_cannot_be_written():
     assert len(begun(here, "a")) == len(begun(here, "b")) == 1
 
 
+def check_stop_that_cannot_write():
+    """Intent 10. Source: processes. Nothing can be written, as on a full disk, with an engine and without one: stop still ends all that runs, says that it failed, and does its whole work once there is room."""
+    for alive in True, False:
+        here = bench.place()
+        give(here, agent("a", "mark begin a", "stay", check="false"), {"id": "b", "check": "echo begin b $$ >> marks; sleep 600"})
+        pid, data = night.engine(here), here + "/data"
+        bench.wait_for(lambda: begun(here, "a") and begun(here, "b"))
+        if not alive:
+            night.kill(pid)
+        closed = [data, data + "/log.jsonl", data + "/runs", *(f"{data}/runs/{x}" for x in ("a", "b", "a/1", "b/1", "a/1/agent", "b/1/check"))]
+        try:
+            for path in closed[::-1]:
+                os.chmod(path, 0o500)
+            r = bench.conductor(here, "stop")
+            assert r.returncode == 1 and r.stderr.count("\n") == 1 and not night.ours(here), (alive, r, night.ours(here))
+            assert night.quiet(here), night.ours(here)
+        finally:
+            for path in closed:
+                os.chmod(path, 0o700)
+        do(here, "stop")
+        assert not night.ours(here) and status(here)[0]["mode"] == "stop" and len(begun(here, "a")) == len(begun(here, "b")) == 1
+        bench.tidy()
+
+
 def check_folder_of_a_piece():
     """Intent 8. Source: exit status. A piece whose folder is gone or may not be entered fails as any other, and the rest of the list goes on."""
     here = bench.place()
