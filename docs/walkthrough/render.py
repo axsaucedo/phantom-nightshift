@@ -148,6 +148,7 @@ class Tour:
         self.click("conductor · ", last=True)
 
     def approve(self, command=CONDUCTOR + " approve"):
+        self.run("clear")  # else the question before is taken for this one, and the yes comes too early
         self.run(command, "Type yes to approve")
         self.run("yes", "approved ")
 
