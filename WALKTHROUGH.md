@@ -230,3 +230,73 @@ conductor report --json | head -c 700
 **Right:** plain JSON without colours. `conductor status --json` does the same for the list.
 
 **Broken:** signs of colour in the text, or `conductor status --json | python3 -m json.tool` complains.
+
+### 12. Limits, and changing them
+
+Two pieces of one project, in two folders:
+
+```sh
+conductor add left -c spec --project demo --check 'sleep 20'
+conductor add right -c site --project demo --check 'sleep 20'
+conductor approve
+conductor set
+```
+
+![The six settings, and beside them left being checked while right waits: the limit project=1 is reached for demo.](docs/walkthrough/15-limits.svg)
+
+*`conductor set`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+Now let two of one project run, and put it back when both are done:
+
+```sh
+conductor set project=2
+conductor set project=1
+```
+
+**Right:** `right` waits and names the limit. After `project=2` it starts within a second or two.
+
+**Broken:** both run at once before you change the limit.
+
+### 13. It tells you when the work runs low
+
+```sh
+conductor add nap --check 'sleep 40; echo rested'
+conductor approve
+ph ls
+```
+
+![ph ls marks the pane of the screen as blocked with the question 0 left, and the head of the screen says low.](docs/walkthrough/16-low.svg)
+
+*`ph ls`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** with fewer than three approved pieces left the head says "low", and the pane of the screen is "blocked" in ph, so ph calls you as it does for an agent. Go straight on to the next step while `nap` sleeps.
+
+**Broken:** the head says "low" and ph does not mark the pane.
+
+### 14. Kill the engine, lose nothing
+
+While `nap` still runs, ask for the number of the engine and kill it. Put the number you see in place of `NUMBER`:
+
+```sh
+conductor start
+kill -9 NUMBER
+```
+
+![The engine was killed. The screen says no engine, and nap is still being checked.](docs/walkthrough/17-killed.svg)
+
+*`kill -9 NUMBER`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+Start a new one, wait until `nap` has passed, and look at the report:
+
+```sh
+conductor start
+conductor report | grep nap
+```
+
+![The report has one single line for nap: 40 seconds, attempt 1, passed.](docs/walkthrough/18-taken-up.svg)
+
+*`conductor report | grep nap`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** the screen says "no engine", `nap` goes on in its pane, and the report has one line for it, with attempt 1.
+
+**Broken:** two lines for `nap`, or a second pane for it in the line of tabs.
