@@ -176,10 +176,22 @@ def watch(job, id, entry, shown, now, quiet):
         put(job + "/over", "time")
 
 
+def still_open(folder, panes):
+    """Whether ph has a pane with a job of this attempt: all that can be asked when its files are gone. Its wrapper ends it, and then the pane goes."""
+    for name in (pane(folder + "/agent"), pane(folder + "/check")):
+        there = name in panes and ph.program(name)
+        if there and os.path.dirname(there[0][-1]) == folder:
+            if there[1]:
+                ph.call("close", name)
+            return True
+    return False
+
+
 def begin(id, entry, job, state, panes, now):
     """A job that has not begun: opens its pane, or gives (result, why) if it may not begin any more."""
     piece, first = entry["piece"], os.path.basename(job) == ("agent" if entry["piece"]["agent"] else "check")
-    os.makedirs(job, mode=0o700, exist_ok=True)
+    if not os.path.isdir(job):
+        os.mkdir(job, 0o700)  # not its parents: an attempt whose folder is gone must not look like one that is new
     over = read(job + "/over")
     if not over and os.path.exists(os.path.dirname(job) + "/stop"):
         over = "stopped"
@@ -227,6 +239,8 @@ def judge(entry, folder, job, cut):
 def advance(id, entry, state, panes, now, quiet):
     """The next step of an attempt that runs. Gives (result, why) once it is over."""
     folder, cut = attempt(id, entry), False
+    if not os.path.isdir(folder):
+        return None if panes is None or still_open(folder, panes) else ("cut-off", "its files in runs/ are gone")
     for name in (("agent", *CHECKS) if entry["piece"]["agent"] else CHECKS):
         job = f"{folder}/{name}"
         stands = standing(job)
@@ -304,8 +318,7 @@ def look(quiet):
         for id in some:
             entry = state["pieces"][id]
             try:
-                if state["mode"] == "stop":
-                    os.makedirs(attempt(id, entry), mode=0o700, exist_ok=True)
+                if state["mode"] == "stop" and os.path.isdir(attempt(id, entry)):
                     put(attempt(id, entry) + "/stop", "")
                 if over := advance(id, entry, state, panes, now, quiet):
                     ends[id] = (entry["attempt"], *over)
@@ -428,12 +441,13 @@ def stop():
         log.change(lambda state: [{"op": "mode", "mode": "stop"}], broken=True, limit=10)
     except (ValueError, OSError) as e:
         trouble = e
+    gone = lambda: [folder for id, e in running(log.read()[0]).items() if not os.path.isdir(folder := attempt(id, e))]
     while True:
         # After the mode, so all that was ever started has its folder by now.
         for folder in attempts():
             if not any(os.path.exists(f"{folder}/{c}/exit") and ended(f"{folder}/{c}")["why"] in ("itself", "time") for c in CHECKS) and not os.path.exists(folder + "/stop"):
                 put(folder + "/stop", "")
-        left = [pane(job) for folder in attempts() for job in living(folder)]
+        left = [pane(job) for folder in attempts() for job in living(folder)] or [folder for folder in gone() if still_open(folder, ph.panes())]
         if not left:
             break
         need(time.monotonic() < end, f"still runs after 30 s: {', '.join(left)}")
@@ -443,5 +457,5 @@ def stop():
     state, problem = log.read()
     if not problem:
         # Without an engine nobody else would write that they are over.
-        found = {id: (e["attempt"], advance(id, e, state, None, time.time(), {})) for id, e in running(state).items()}
+        found = {id: (e["attempt"], advance(id, e, state, None if os.path.isdir(attempt(id, e)) else {}, time.time(), {})) for id, e in running(state).items()}
         write_ends({id: (number, *over) for id, (number, over) in found.items() if over})

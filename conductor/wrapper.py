@@ -148,12 +148,18 @@ def main(args):
     os.close(go)
     why = ""
     while not why and not reap():
-        why = "hangup" if hangup else "stopped" if os.path.exists(stop) else read(job + "/over") or ""
+        try:
+            why = "hangup" if hangup else "stopped" if os.path.exists(stop) else read(job + "/over") or ""
+            os.stat(job + "/wrapper")
+            if time.monotonic() - beat > 1:
+                beat = time.monotonic()
+                os.utime(job + "/wrapper")
+        except (FileNotFoundError, NotADirectoryError):
+            why = "hangup"  # our files were taken away, and without them nobody can find the program any more
+        except OSError:
+            pass  # a disk that is full or a folder that is closed for a moment is no reason to end it
         if not spec["screen"]:
             show()
-        if time.monotonic() - beat > 1:
-            beat = time.monotonic()
-            os.utime(job + "/wrapper")
         time.sleep(0 if why else STEP)
     if not why and status:
         time.sleep(2 * STEP)  # a program that dies with its terminal can be faster than our own hangup
@@ -169,7 +175,14 @@ def main(args):
         time.sleep(STEP / 2)
     if not spec["screen"]:
         show()
-    put(job + "/exit", json.dumps({"status": status, "why": why or "itself"}))
+    while os.path.isdir(os.path.dirname(job)):
+        try:
+            os.makedirs(job, exist_ok=True)
+            return put(job + "/exit", json.dumps({"status": status, "why": why or "itself"}))
+        except OSError:
+            if hangup:
+                return
+            time.sleep(1)  # a full disk: without this file the work would count as cut off
 
 
 if __name__ == "__main__":

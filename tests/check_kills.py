@@ -1,5 +1,5 @@
 """Checks of kills: whatever dies, and in whatever gap between two steps, no piece does its work twice or beside itself, and none is lost."""
-import fcntl, json, os, pathlib, random, signal, time
+import fcntl, json, os, pathlib, random, shutil, signal, time
 
 import bench, night
 from make_reference import make
@@ -303,4 +303,24 @@ def check_random_kills():
             assert len(begun(here, x)) == done.get(x, len(begun(here, x))) and ends(here, x).count("passed") <= 1
         assert len(ends(here, x)) == sum(l["id"] == x for l in night.log(here, "start"))
         night.kill(pid, 15)
+        bench.tidy()
+
+
+def check_runs_are_removed():
+    """Intent 8. Source: processes. The files of an attempt go away under a living agent that ignores the hangup: its wrapper ends it, the attempt is cut off, and the next begins only when the first is gone. stop waits for it as well."""
+    for what in ("runs", "runs/a/1", "runs/a/1/agent"):
+        here = bench.place()
+        give(here, agent("a", "ignore-hup", "alone a", "mark begin a", "state working", "stay", check="false"))
+        pid = night.engine(here)
+        [first] = bench.wait_for(lambda: begun(here, "a"))
+        shutil.rmtree(f"{here}/data/{what}")
+        bench.wait_for(lambda: len(begun(here, "a")) == 2, what=what)
+        assert not night.alive(first) and not night.overlaps(here, "a") and ends(here, "a") == ["cut-off"], (what, night.log(here))
+        assert [l["attempt"] for l in night.log(here, "start")] == [1, 2], what
+        if what != "runs/a/1/agent":
+            night.kill(pid)  # stop has nobody then who would wait in its place
+            shutil.rmtree(f"{here}/data/{what.replace('1', '2')}")
+            do(here, "stop")
+            assert not night.ours(here) and not any(map(night.alive, begun(here, "a"))), (what, night.ours(here), begun(here, "a"), night.log(here)[3:])
+            assert ends(here, "a") == ["cut-off", "cut-off"] and status(here)[1]["a"]["state"] == "waiting", (what, night.log(here))
         bench.tidy()
