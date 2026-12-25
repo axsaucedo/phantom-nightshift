@@ -111,8 +111,13 @@ def open_pane(id, entry, job):
     argv = [piece["agent"], "--model", piece["model"], *piece["args"], brief(id, entry)] if agent else ["/bin/sh", "-c", piece["check"]]
     put(job + "/job.json", json.dumps({"id": id, "argv": argv, "folder": piece["folder"], "screen": agent, "ph": shutil.which("ph")}))
     # ph types a resume command into a pane that comes back after a restart, unless its command has a session id.
-    ph.call("new", "-n", pane(job), "-c", piece["folder"] if os.path.isdir(piece["folder"]) else "/", "--",
-            sys.executable, os.path.realpath(wrapper.__file__), "--session-id", f"conductor-{pane(job)}", job)
+    new = lambda folder: ph.call("new", "-n", pane(job), "-c", folder, "--", sys.executable, os.path.realpath(wrapper.__file__), "--session-id", f"conductor-{pane(job)}", job)
+    try:
+        new(piece["folder"])
+    except ph.Refused:
+        # If ph still answers and the name is free, the folder is at fault. The wrapper then fails to enter it, and so the piece fails and not the whole list.
+        if pane(job) not in ph.panes():
+            new("/")
 
 
 def close(job, panes):

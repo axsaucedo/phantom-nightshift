@@ -389,3 +389,20 @@ def check_folder_that_cannot_be_written():
         os.chmod(data + "/log.jsonl", 0o600)
     assert wait_end(here) == {"a": "passed", "b": "passed"} and status(here)[0]["pid"] == pid
     assert len(begun(here, "a")) == len(begun(here, "b")) == 1
+
+
+def check_folder_of_a_piece():
+    """Intent 8. Source: exit status. A piece whose folder is gone or may not be entered fails as any other, and the rest of the list goes on."""
+    here = bench.place()
+    give(here, {"id": "a", "check": "true"}, {"id": "b", "check": "true"}, agent("c", "mark begin c", "exit", check="true"), {"id": "d", "check": "true", "after": ["b"]}, {"id": "e", "check": "echo begin e $$ >> marks"}, all=1)
+    os.rmdir(here + "/a")
+    for id in "bc":
+        os.chmod(f"{here}/{id}", 0)
+    try:
+        night.engine(here)
+        assert wait_end(here) == {"a": "failed", "b": "failed", "c": "failed", "d": "left-out", "e": "passed"}
+    finally:
+        for id in "bc":
+            os.chmod(f"{here}/{id}", 0o700)
+    engine, now = status(here)
+    assert not engine["problem"] and len(ends(here, "c")) == 2 and all(here in now[id]["why"] for id in "abc"), now
