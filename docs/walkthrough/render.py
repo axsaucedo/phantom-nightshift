@@ -181,6 +181,17 @@ def look():
     t.end()
 
 
+def small_night():
+    """make night T="14 6", which has a ph of its own too."""
+    env = {"PATH": os.path.dirname(sys.executable) + ":" + os.path.dirname(bench.PH) + ":/usr/bin:/bin:/usr/sbin:/sbin", "HOME": os.path.expanduser("~"), "TERM": "xterm-256color", "LANG": "en_US.UTF-8"}
+    t = Screen(["/usr/bin/make", "-C", REPO, "night", "T=14 6"], env, REPO, 110, 32)
+    end = time.monotonic() + 600
+    while t.code is None and time.monotonic() < end:
+        t.read()
+    t.end()
+    save(t, "22-small-night")
+
+
 def main():
     look()
     bench.stop()
@@ -207,7 +218,7 @@ def main():
     t.approve()
     t.until({"ship": "passed"})
     t.run("clear")
-    t.run("conductor add ship --check 'echo something else'", "to be approved")
+    t.run("""echo '[{"id": "ship", "folder": ".", "check": "echo something else"}]' | conductor add -""", "to be approved")
     t.run("conductor status", "not approved")
     t.shot("06-changed")
     t.run("conductor rm ship")
@@ -250,22 +261,35 @@ def main():
     t.shot("14-json")
 
     t.run("clear")
+    t.run("conductor add left -c spec --project demo --check 'sleep 20'", "added left")
+    t.run("conductor add right -c site --project demo --check 'sleep 20'", "added right")
+    t.approve()
+    t.until({"left": "checking"})
+    t.run("clear")
+    t.run("conductor set", "project=1")
+    t.shot("15-limits")
+    t.run("conductor set project=2", "project=2")
+    t.until({"right": "checking"})
+    t.until({"left": "passed", "right": "passed"})
+    t.run("conductor set project=1", "project=1")
+
+    t.run("clear")
     t.run("conductor add nap --check 'sleep 40; echo rested'", "added nap")
     t.approve()
     t.until({"nap": "checking"})
     t.run("clear")
     t.run("ph ls", "nap-1")
-    t.shot("15-low")
+    t.shot("16-low")
     t.run("clear")
     t.run("conductor start", "process")
     pid = re.search("runs already, process ([0-9]+)", t.t.text())[1]
     t.run(f"kill -9 {pid}", "no engine")
-    t.shot("16-killed")
+    t.shot("17-killed")
     t.run("conductor start", "runs now")
     t.until({"nap": "passed"})
     t.run("clear")
     t.run("conductor report | grep nap", "passed")
-    t.shot("17-taken-up")
+    t.shot("18-taken-up")
 
     t.run("clear")
     t.run("conductor add first --check 'sleep 8'", "added first")
@@ -274,7 +298,7 @@ def main():
     t.run("clear")
     t.run("conductor hold")
     t.until({"first": "passed", "second": "waiting"})
-    t.shot("18-hold")
+    t.shot("19-hold")
     t.run("conductor go")
     t.until({"second": "passed"})
     t.run("clear")
@@ -283,7 +307,7 @@ def main():
     t.until({"endless": "checking"})
     t.run("clear")
     t.run("conductor stop", "stopped: nothing runs")
-    t.shot("19-stop")
+    t.shot("20-stop")
     t.run("conductor rm endless")
     t.run("conductor go")
 
@@ -291,11 +315,13 @@ def main():
     t.run("cp data/log.jsonl saved.jsonl")
     t.run("echo rubbish >> data/log.jsonl")
     t.run("conductor status")
-    t.shot("20-broken")
+    t.shot("21-broken")
     t.run("cp saved.jsonl data/log.jsonl")
     t.run("conductor status")
     t.run("ph kill-server")
     t.t.end()
+    bench.tidy()
+    small_night()
 
 
 if __name__ == "__main__":
