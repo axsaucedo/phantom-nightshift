@@ -202,3 +202,31 @@ cat lexer/told.txt
 **Right:** below the brief stands "You have tried this before", with the check and the end of its output.
 
 **Broken:** the file has only the brief, or `lexer` was tried more than twice.
+
+### 10. Look back at the night
+
+```sh
+conductor report
+```
+
+![The report: a head with the time worked, idle with work left and empty, then one line for each attempt with its time, length and end.](docs/walkthrough/13-report.svg)
+
+*`conductor report`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** one line for each attempt. `lexer` and `old-links` have two. The head says how long work was left lying: a second or two here.
+
+**Broken:** an attempt is missing, or "idle with work left" is large although nothing asked or waited.
+
+### 11. All of it for scripts
+
+```sh
+conductor report --json | head -c 700
+```
+
+![The report as plain JSON, without colours.](docs/walkthrough/14-json.svg)
+
+*`conductor report --json | head -c 700`, 150x38. A rendering of the program's real output, not a photograph of a window. The shader of ph is not in it.*
+
+**Right:** plain JSON without colours. `conductor status --json` does the same for the list.
+
+**Broken:** signs of colour in the text, or `conductor status --json | python3 -m json.tool` complains.
