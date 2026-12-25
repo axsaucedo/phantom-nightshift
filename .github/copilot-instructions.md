@@ -30,7 +30,7 @@ This repository is built by an autonomous run. The owner is not at the keyboard.
 
 ## Commands
 
-Run everything through `make`; `make` alone lists the targets. `make test` runs all checks, `make own` those without the holdouts, which is what a builder runs. `T="order bench"` takes some.
+Run everything through `make`; `make` alone lists the targets. `make test` runs all checks, `make own` those without the holdouts, which is what a builder runs, and `make holdout` only the holdouts. `T="order bench"` takes some of `own` or `holdout`.
 
 ## Agent instruction files
 

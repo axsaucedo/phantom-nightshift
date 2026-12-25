@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup run look test own lint count
+.PHONY: help setup run look test own holdout lint count
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -16,11 +16,14 @@ run: ## open the screen
 look: ## open the screen over a made-up list with a piece in every state, in ./tmp and without an engine
 	@python3 tests/shot.py --live
 
-test: ## run the checks, or some: make test T="order bench"
-	@python3 tests/run.py $(T)
+test: ## all checks: own and then holdout
+	@$(MAKE) -k own holdout T=
 
-own: ## the checks of tests/ only, without holdout/, for builders: make own T="rules"
+own: ## the checks of tests/, or some of them: make own T="rules bench"
 	@python3 tests/run.py --own $(T)
+
+holdout: ## the checks that no builder may read, or some of them: make holdout T="night/ view/"
+	@python3 holdout/run.py $(T)
 
 lint: ## forbidden dependencies, dashes and quotes, files that do not compile
 	@python3 tests/lint.py
