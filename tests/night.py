@@ -104,8 +104,8 @@ def kill(pid, how=signal.SIGKILL):
 
 
 def ours(here):
-    """The processes that run for the pieces of this check: wrappers, stand-ins and checks, by their folder."""
-    return {pid: c for pid, (_, c) in bench.processes(here + "/").items() if "/bin/ph" not in c and "ph new" not in c and " run" not in c}
+    """The processes that run for the pieces of this check: wrappers, stand-ins and checks, by their folder. The 'ph' of gate() lies in that folder too, and an engine calls it all the time."""
+    return {pid: c for pid, (_, c) in bench.processes(here + "/").items() if "/bin/ph" not in c and "/gate/ph " not in c and "ph new" not in c and " run" not in c}
 
 
 def wrapper(here, id, number=1, job="agent"):

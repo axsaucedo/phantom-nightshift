@@ -257,7 +257,9 @@ def check_start_without_its_right():
         night.engine(here, **path)
         let_go(here)
         bench.wait_for(lambda: ends(here, "a"), what=how)
-        assert night.quiet(here) and ends(here, "a") == ["stopped"] and not begun(here, "a"), how
+        time.sleep(2)  # nothing to wait for: only time can show what does not happen
+        assert ends(here, "a") == ["stopped"] and not begun(here, "a"), (how, night.log(here), begun(here, "a"))
+        assert not night.ours(here), (how, night.ours(here))
         bench.tidy()
 
 
