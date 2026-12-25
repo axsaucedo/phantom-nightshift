@@ -26,7 +26,7 @@ An attempt is a folder with up to two jobs in it, the agent and the check. The e
 - The wrapper always exits with 0, so ph closes its pane. Only the pane of a killed wrapper is left; the engine closes it after it has seen in ph's raw state that the pane was opened with this job.
 - Its command always has `--session-id`, because ph then runs the wrapper again after a restart and does not type a resume command into a shell. ph writes `--resume` in its place then, and the wrapper ends at once when it sees that: whether a job may still begin is for the engine to say.
 
-After any crash the files are read in this order: lock held, it runs; `exit`, it ended, cut off if by a hangup; `started`, it was cut off; else it never started. `started` is read before the lock is asked for, or a wrapper that begins in between would look dead. The same pane command is then given again only if the mode is go, no pause is on, and the agents are on if it has one. Else the attempt ends as `stopped`. An attempt gets its end in the log only when its files say that it is over.
+After any crash the files are read in this order: lock held, it runs; `exit`, it ended, cut off if by a hangup; `started`, it was cut off; else it never started. Without the attempt's folder there is nothing to read, and it does not count as new: the wrapper ends its program when its files go away, and the engine waits until ph has no pane of the attempt any more. `started` is read before the lock is asked for, or a wrapper that begins in between would look dead. The same pane command is then given again only if the mode is go, no pause is on, and the agents are on if it has one. Else the attempt ends as `stopped`. An attempt gets its end in the log only when its files say that it is over.
 
 ## Done
 

@@ -106,9 +106,18 @@ def rm(args):
 
 
 def show(piece):
+    # Wrapped here and not by the terminal, which goes on in the first column: there a part of a long value could pass for a field.
+    room = (os.get_terminal_size(1).columns or 80) - 11
+    need(room > 10, "the terminal is too narrow to show the pieces")
     print("\n" + look.paint([(piece["id"], "text")]))
     for key, text in look.fields(piece):
-        print(look.paint([(f"  {key:8} ", "faint"), (text, "text")]))
+        quoted = key in ("brief", "") and text.startswith("| ")
+        if quoted or look.cells(text) > room:
+            rows = ["| " + row for row in look.wrap(text[2:] if quoted else text, room - 2)]
+        else:
+            rows = [text]
+        for i, row in enumerate(rows):
+            print(look.paint([(f"  {'' if i else key:8} ", "faint"), (row, "text")]))
 
 
 def approve(args):

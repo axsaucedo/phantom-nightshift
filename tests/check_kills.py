@@ -1,5 +1,5 @@
 """Checks of kills: whatever dies, and in whatever gap between two steps, no piece does its work twice or beside itself, and none is lost."""
-import fcntl, json, os, pathlib, random, signal, time
+import fcntl, json, os, pathlib, random, shutil, signal, subprocess, time
 
 import bench, night
 from make_reference import make
@@ -12,7 +12,7 @@ def two(here):
 
 
 def check_kill_wrapper():
-    """Intent 12. Source: processes. SIGKILL of an agent's wrapper: the agent that ignores the hangup is ended, its check says no, it begins again and no try is counted. The same for a check, which runs again. The fourth cut-off is a failure."""
+    """Intent 8. Source: processes. SIGKILL of an agent's wrapper: the agent that ignores the hangup is ended, its check says no, it begins again and no try is counted. The same for a check, which runs again. The fourth cut-off is a failure."""
     here = bench.place()
     two(here)
     night.engine(here)
@@ -43,7 +43,7 @@ def check_kill_wrapper():
 
 
 def check_kill_program():
-    """Intent 12. Source: exit status. An agent killed by a signal is judged by its check and that counts as a try; a check killed by a signal while its wrapper lives has said no."""
+    """Intent 8. Source: exit status. An agent killed by a signal is judged by its check and that counts as a try; a check killed by a signal while its wrapper lives has said no."""
     here = bench.place()
     give(here, agent("a", "mark begin a", "stay", check="test $(grep -c begin marks) -ge 2"), agent("b", "mark begin b", "stay", check="false"), {"id": "c", "check": "echo begin c $$ >> marks; sleep 600"})
     night.engine(here)
@@ -56,7 +56,7 @@ def check_kill_program():
 
 
 def check_kill_ph():
-    """Intent 12. Source: ph. SIGKILL of ph, which comes back with its panes: the agent is ended and judged, nothing begins beside it, the status names the problem while ph is away."""
+    """Intent 8. Source: ph. SIGKILL of ph, which comes back with its panes: the agent is ended and judged, nothing begins beside it, the status names the problem while ph is away."""
     here, home = bench.place(), bench.second()
     here_ph = {"home": home}
     typed_ = lambda *args: bench.at_terminal(here, "yes", *args, home=home)
@@ -79,7 +79,7 @@ def check_kill_ph():
 
 
 def check_ph_starts_nothing():
-    """Intent 12. Source: ph. ph dies and comes back with its panes while no engine runs: neither an agent whose wrapper was killed nor one that had not begun is started by ph; the next engine goes on with both."""
+    """Intent 8. Source: ph. ph dies and comes back with its panes while no engine runs: neither an agent whose wrapper was killed nor one that had not begun is started by ph; the next engine goes on with both."""
     here, home = bench.place(), bench.second()
     path = night.gate(here)
     pieces = [agent(id, f"alone {id}", f"mark begin {id}", "state working", "wait go", "exit", check="test -e go", folder=f"{here}/{id}", project=id) for id in "ac"]
@@ -146,7 +146,7 @@ def let_go(here):
 
 
 def check_kill_engine_in_each_gap():
-    """Intent 12. Source: processes. SIGKILL of the engine in each gap between two steps, with the call of ph still under way, and a new one: nothing is lost, the agent never works beside itself, and what had passed is not done again."""
+    """Intent 8. Source: processes. SIGKILL of the engine in each gap between two steps, with the call of ph still under way, and a new one: nothing is lost, the agent never works beside itself, and what had passed is not done again."""
     for gap, which in GAPS.items():
         here = bench.place()
         path = night.gate(here)
@@ -233,7 +233,7 @@ def check_stop_with_a_hung_engine():
 
 
 def check_folder_without_a_line():
-    """Intent 12. Source: own rule. The engine died after it made the folder of an attempt and before the line: the number is passed over, and the piece runs once."""
+    """Intent 8. Source: own rule. The engine died after it made the folder of an attempt and before the line: the number is passed over, and the piece runs once."""
     here = bench.place()
     os.makedirs(here + "/data/runs/a/7")
     give(here, {"id": "a", "check": "echo begin a $$ >> marks"})
@@ -264,7 +264,7 @@ def check_start_without_its_right():
 
 
 def check_random_kills():
-    """Intent 12. Source: make. 6 random lists; at random moments the engine, a wrapper or a program is killed: the same pieces pass, fail and are left out as with make, no agent beside itself, and what has passed never runs again."""
+    """Intent 8. Source: make. 6 random lists; at random moments the engine, a wrapper or a program is killed: the same pieces pass, fail and are left out as with make, no agent beside itself, and what has passed never runs again."""
     r = random.Random(5)
     for i in range(6):
         here, n = bench.place(), 1 + i % 2
@@ -304,3 +304,40 @@ def check_random_kills():
         assert len(ends(here, x)) == sum(l["id"] == x for l in night.log(here, "start"))
         night.kill(pid, 15)
         bench.tidy()
+
+
+def check_runs_are_removed():
+    """Intent 8. Source: processes. The files of an attempt go away under a living agent that ignores the hangup: its wrapper ends it, the attempt is cut off, and the next begins only when the first is gone. stop waits for it as well."""
+    for what in ("runs", "runs/a/1", "runs/a/1/agent"):
+        here = bench.place()
+        give(here, agent("a", "ignore-hup", "alone a", "mark begin a", "state working", "stay", check="false"))
+        pid = night.engine(here)
+        [first] = bench.wait_for(lambda: begun(here, "a"))
+        shutil.rmtree(f"{here}/data/{what}")
+        bench.wait_for(lambda: len(begun(here, "a")) == 2, what=what)
+        assert not night.alive(first) and not night.overlaps(here, "a") and ends(here, "a") == ["cut-off"], (what, night.log(here))
+        assert [l["attempt"] for l in night.log(here, "start")] == [1, 2], what
+        if what != "runs/a/1/agent":
+            night.kill(pid)  # stop has nobody then who would wait in its place
+            shutil.rmtree(f"{here}/data/{what.replace('1', '2')}")
+            do(here, "stop")
+            assert not night.ours(here) and not any(map(night.alive, begun(here, "a"))), (what, night.ours(here), begun(here, "a"), night.log(here)[3:])
+            assert ends(here, "a") == ["cut-off", "cut-off"] and status(here)[1]["a"]["state"] == "waiting", (what, night.log(here))
+        bench.tidy()
+
+
+def check_terminated_as_ph_ends():
+    """Intent 8. Source: processes. SIGTERM ends the engine also when it comes just as a call of ph has ended and nobody has asked for its status yet."""
+    here = bench.place()
+    path = night.gate(here)
+    give(here, {"id": "a", "check": "true"})
+    night.hold(here, "before-a-1-check")
+    pid = night.engine(here, **path)
+    night.reached(here, "before-a-1-check")
+    [call] = [p for p, (_, c) in bench.processes(here + "/gate/ph new").items() if os.getpgid(p) == p]
+    os.kill(pid, signal.SIGSTOP)
+    os.kill(pid, signal.SIGTERM)
+    os.killpg(call, signal.SIGKILL)
+    bench.wait_for(lambda: subprocess.run(["/bin/ps", "-o", "stat=", "-p", str(call)], capture_output=True, text=True).stdout.startswith("Z"))
+    os.kill(pid, signal.SIGCONT)
+    bench.wait_for(lambda: not night.alive(pid), what="the end of the engine")

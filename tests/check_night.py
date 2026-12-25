@@ -99,7 +99,7 @@ def check_time():
 
 
 def check_plan_limit():
-    """Intent 8. Source: own rule. A question with the words of the limit ends the agent without a check and pauses all; words that the brief has do not; a failed check with the words on the screen counts as the limit, a passed one passes."""
+    """Intent 3. Source: own rule. A question with the words of the limit ends the agent without a check and pauses all; words that the brief has do not; a failed check with the words on the screen counts as the limit, a passed one passes."""
     here = bench.place()
     check = "echo begin check $$ >> marks; test ! -e bad"
     give(here, agent("q", "mark begin q", "print the brief says limit reached", "ask go on?", "exit", check=check),
@@ -129,7 +129,7 @@ def check_plan_limit():
 
 
 def check_plan_limit_asks():
-    """Intent 8. Source: own rule. An agent that asks with the words of the limit is ended in that look: no check, no try, and nothing that waited starts, also after a new engine."""
+    """Intent 3. Source: own rule. An agent that asks with the words of the limit is ended in that look: no check, no try, and nothing that waited starts, also after a new engine."""
     here = bench.place()
     give(here, agent("a", "mark begin a", "state working", "sleep 1", "say", "ask what now?", "exit", check="echo begin check $$ >> marks; false"),
          {"id": "z", "check": "echo begin z $$ >> marks"}, all=1, tries=1)
@@ -241,7 +241,7 @@ def check_clock():
 
 
 def check_trouble():
-    """Intent 12. Source: own rule. With a broken list or without an answer from ph nothing starts, the status says why, what runs is left alone, and it goes on when it is right again. stop works with a broken list."""
+    """Intent 8. Source: own rule. With a broken list or without an answer from ph nothing starts, the status says why, what runs is left alone, and it goes on when it is right again. stop works with a broken list."""
     here = bench.place()
     give(here, agent("a", "mark begin a", "wait go", "exit"), {"id": "b", "check": "echo begin b $$ >> marks", "after": ["a"]}, {"id": "c", "check": "sleep 600"}, all=2)
     log = here + "/data/log.jsonl"
@@ -344,3 +344,152 @@ def check_same_as_make():
             assert ran == theirs["ran"], (jobs, ran, theirs)
         night.kill(pid, 15)
     assert most > 1, "nothing ever ran beside another"
+
+
+def check_pause_before_fresh():
+    """Intent 3. Source: own rule. The look that finds the words of the limit after a check opens nothing: a piece whose start is written and whose pane is not open does not begin."""
+    here = bench.place()
+    path = night.gate(here)
+    give(here, agent("x", "mark begin x", "say", "state done", "stay", check="touch incheck; while [ ! -e go ]; do sleep 0.1; done; false"), agent("z", "mark begin z", "stay"), all=1)
+    with open(here + "/x/say", "w") as f:
+        f.write("You have hit your weekly limit\n")
+    night.hold(here, "before-z-1")
+    night.engine(here, **path)
+    bench.wait_for(lambda: os.path.exists(here + "/x/incheck"))
+    typed(here, "set", "all=2")
+    night.reached(here, "before-z-1")
+    night.hold(here, "x/go")
+    # Not only its end: as long as its wrapper is there the check counts as running, and a look then has not seen the words.
+    bench.wait_for(lambda: os.path.exists(here + "/data/runs/x/1/check/exit") and not night.wrapper(here, "x", 1, "check"))
+    # The engine hangs in its call for z. The call dies, so the next look is the first one that sees the end of x, and z has not begun. If that look opens z, it is held until z has begun.
+    night.hold(here, "after-z-1")
+    held = [pid for pid, (_, c) in bench.processes(here + "/gate/ph new -n z-1").items()]
+    assert held
+    for pid in held:
+        os.kill(pid, 9)
+    night.release(here, "before-z-1")
+    bench.wait_for(lambda: begun(here, "z") or night.log(here, "pause") and ends(here, "z"))
+    time.sleep(2)  # nothing to wait for: only time can show what does not happen
+    assert not night.ours(here), night.ours(here)
+    assert not begun(here, "z") and (ends(here, "x"), ends(here, "z")) == (["limit"], ["stopped"]), night.log(here)
+
+
+def check_folder_that_cannot_be_written():
+    """Intent 8. Source: processes. The data folder cannot be written for a moment, as on a full disk: the engine lives on, and goes on by itself once it can write."""
+    here = bench.place()
+    give(here, {"id": "a", "check": "echo begin a $$ >> marks; while [ ! -e go ]; do sleep 0.1; done"}, {"id": "b", "check": "echo begin b $$ >> marks", "after": ["a"]})
+    pid, data = night.engine(here), here + "/data"
+    bench.wait_for(lambda: begun(here, "a"))
+    try:
+        os.chmod(data + "/log.jsonl", 0o400)
+        os.chmod(data, 0o500)
+        night.hold(here, "a/go")
+        bench.wait_for(lambda: os.path.exists(data + "/runs/a/1/check/exit"))
+        time.sleep(3)  # it looks several times while it cannot write
+        assert night.alive(pid) and not night.log(here, "end"), open(data + "/engine.log").read()
+    finally:
+        os.chmod(data, 0o700)
+        os.chmod(data + "/log.jsonl", 0o600)
+    assert wait_end(here) == {"a": "passed", "b": "passed"} and status(here)[0]["pid"] == pid
+    assert len(begun(here, "a")) == len(begun(here, "b")) == 1
+
+
+def check_stop_that_cannot_write():
+    """Intent 10. Source: processes. Nothing can be written, as on a full disk, with an engine and without one: stop still ends all that runs, says that it failed, and does its whole work once there is room."""
+    for alive in True, False:
+        here = bench.place()
+        give(here, agent("a", "mark begin a", "stay", check="false"), {"id": "b", "check": "echo begin b $$ >> marks; sleep 600"})
+        pid, data = night.engine(here), here + "/data"
+        bench.wait_for(lambda: begun(here, "a") and begun(here, "b"))
+        if not alive:
+            night.kill(pid)
+        closed = [data, data + "/log.jsonl", data + "/runs", *(f"{data}/runs/{x}" for x in ("a", "b", "a/1", "b/1", "a/1/agent", "b/1/check"))]
+        try:
+            for path in closed[::-1]:
+                os.chmod(path, 0o500)
+            r = bench.conductor(here, "stop")
+            assert r.returncode == 1 and r.stderr.count("\n") == 1 and not night.ours(here), (alive, r, night.ours(here))
+            assert night.quiet(here), night.ours(here)
+        finally:
+            for path in closed:
+                os.chmod(path, 0o700)
+        do(here, "stop")
+        assert not night.ours(here) and status(here)[0]["mode"] == "stop", (alive, night.ours(here), night.log(here))
+        # An engine may begin them again as soon as there is room, since the first stop could not write its mode.
+        assert alive or len(begun(here, "a")) == len(begun(here, "b")) == 1, night.log(here)
+        bench.tidy()
+
+
+def check_folder_of_a_piece():
+    """Intent 8. Source: exit status. A piece whose folder is gone or may not be entered fails as any other, and the rest of the list goes on."""
+    here = bench.place()
+    give(here, {"id": "a", "check": "true"}, {"id": "b", "check": "true"}, agent("c", "mark begin c", "exit", check="true"), {"id": "d", "check": "true", "after": ["b"]}, {"id": "e", "check": "echo begin e $$ >> marks"}, all=1)
+    os.rmdir(here + "/a")
+    for id in "bc":
+        os.chmod(f"{here}/{id}", 0)
+    try:
+        night.engine(here)
+        assert wait_end(here) == {"a": "failed", "b": "failed", "c": "failed", "d": "left-out", "e": "passed"}
+    finally:
+        for id in "bc":
+            os.chmod(f"{here}/{id}", 0o700)
+    engine, now = status(here)
+    assert not engine["problem"] and len(ends(here, "c")) == 2 and all(here in now[id]["why"] for id in "abc"), now
+
+
+def check_odd_things():
+    """Intent 10. Source: processes. Plain files, links to nowhere and files without sense in runs/ are no attempts: stop still ends all that runs, and the engine goes on beside them."""
+    here = bench.place()
+    give(here, {"id": "a", "check": "echo begin a $$ >> marks; sleep 600"}, {"id": "b", "check": "true"}, {"id": "c", "check": "true"}, all=1)
+    night.engine(here)
+    bench.wait_for(lambda: begun(here, "a"))
+    runs = here + "/data/runs"
+    for folder in ("0", "b", "old/1/check", "old/2/check", "old/3"):
+        os.makedirs(f"{runs}/{folder}")
+    for name, text in {"0/1": "", ".DS_Store": "", "c": "", "b/1": "", "old/1/check/started": "", "old/2/check/started": "1", "old/2/check/exit": "{", "old/3/agent": ""}.items():
+        with open(f"{runs}/{name}", "w") as f:
+            f.write(text)
+    os.symlink("nowhere", runs + "/old/4")
+    r = bench.conductor(here, "stop")
+    assert r.returncode == 0 and not night.ours(here), r
+    assert status(here)[1]["a"]["state"] == "waiting" and night.log(here, "end")[0]["result"] == "stopped"
+    do(here, "rm", "a")
+    typed(here, "go")
+    assert wait_state(here, "b", "passed")["attempt"] == 2
+    # What stands in the place of a piece's folder is not removed: the piece waits, and the status says why.
+    bench.wait_for(lambda: "runs/c" in status(here)[0]["problem"])
+    os.remove(runs + "/c")
+    assert wait_end(here) == {"b": "passed", "c": "passed"} and not status(here)[0]["problem"]
+
+
+def check_big_output():
+    """Intent 6. Source: processes. 100 MB of output of a check that fails cost the engine no memory, and the next try is told the end of it. A brief of 150 KB arrives whole."""
+    here = bench.place()
+    give(here, agent("a", "told brief", "mark begin a", "long " * 30_000, "exit", check="yes | head -c 100000000; echo the last words; exit 1"))
+    pid, most = night.engine(here), 0
+
+    def over():
+        nonlocal most
+        most = max(most, int(subprocess.run(["/bin/ps", "-o", "rss=", "-p", str(pid)], capture_output=True, text=True).stdout or 0))
+        return len(ends(here, "a")) == 2
+    bench.wait_for(over)
+    assert most < 100_000, f"{most} KB"
+    told = open(here + "/a/brief").read()
+    assert told.count("long ") == 30_000 and "the last words" in told and "the last words" in status(here)[1]["a"]["why"]
+
+
+def check_clock_that_jumps():
+    """Intent 6. Source: spec. A clock that jumped by three hours, seen in the times of the files, ends no healthy agent and no check; the seconds that count are those of the clock that stands still in sleep, CLOCK_UPTIME_RAW."""
+    assert abs(time.monotonic() - time.clock_gettime(time.CLOCK_UPTIME_RAW)) < 1
+    here = bench.place()
+    give(here, agent("a", "mark begin a", "state working", "wait go", "exit", check="echo begin check $$ >> marks; while [ ! -e on ]; do sleep 0.1; done", timeout=60), tries=1)
+    night.engine(here)
+    for job, many in (("agent", 1), ("check", 2)):
+        bench.wait_for(lambda: len(bench.marks(here + "/a/marks")) == many)
+        past = time.time() - 3 * 3600
+        for name in os.listdir(f"{here}/data/runs/a/1/{job}"):
+            os.utime(f"{here}/data/runs/a/1/{job}/{name}", (past, past))
+        time.sleep(2)
+        assert night.ours(here) and not os.path.exists(f"{here}/data/runs/a/1/{job}/over"), job
+        night.hold(here, "a/" + {"agent": "go", "check": "on"}[job])
+    assert wait_end(here) == {"a": "passed"} and ends(here, "a") == ["passed"]

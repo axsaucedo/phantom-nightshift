@@ -8,6 +8,7 @@ from conductor.wrapper import held, put, read, signal_group
 CHECKS = ("check", "check-2", "check-3")
 SETTLED = 2  # seconds that an agent must be done
 PAUSE = 3600  # seconds that nothing starts after the plan's limit
+END = 100_000  # bytes of an output that are read, for a check can write any amount
 TOLD = 4000  # letters of the check's output that the next try is told
 
 
@@ -22,15 +23,17 @@ def attempt(id, entry):
 def numbers(id):
     try:
         return [int(n) for n in os.listdir(f"{runs()}/{id}") if re.fullmatch("[1-9][0-9]{0,8}", n)]
-    except (FileNotFoundError, NotADirectoryError):
+    except OSError:
         return []
 
 
 def attempts():
+    """The folders of all attempts. Anything else that lies in runs/ is none of ours."""
     try:
-        return [f"{runs()}/{id}/{n}" for id in sorted(os.listdir(runs())) for n in sorted(numbers(id))]
-    except FileNotFoundError:
+        found = [f"{runs()}/{id}/{n}" for id in sorted(os.listdir(runs())) for n in sorted(numbers(id))]
+    except (FileNotFoundError, NotADirectoryError):
         return []
+    return [folder for folder in found if os.path.isdir(folder)]
 
 
 def jobs(folder):
@@ -50,6 +53,21 @@ def written(path):
         return 0
 
 
+def group(job):
+    """The process group of a job, 0 if its file does not say. 0 and 1 are no groups of ours: a signal to them would reach us or everybody."""
+    text = read(job + "/started") or ""
+    return int(text) if re.fullmatch("[0-9]{1,9}", text) and int(text) > 1 else 0
+
+
+def load(path, default):
+    """What a file of a job says. One without sense, as a power cut can leave it, counts as none."""
+    try:
+        found = json.loads(read(path) or "")
+        return found if isinstance(found, dict) and found.keys() >= default.keys() else default
+    except ValueError:
+        return default
+
+
 def standing(job):
     """new: it never began. runs: its wrapper lives. orphan: only its program does. cut: both are gone without a word. over: it has ended."""
     started = read(job + "/started")  # first, for a wrapper that begins between two of these questions has the lock by the last
@@ -60,11 +78,11 @@ def standing(job):
     if started is None:
         return "new"
     # A process that has left the group may keep the lock for ever, and without the lock the number of the group may belong to a stranger.
-    return "orphan" if held(job + "/alive") and signal_group(int(started)) else "cut"
+    return "orphan" if held(job + "/alive") and group(job) and signal_group(group(job)) else "cut"
 
 
 def ended(job):
-    return json.loads(read(job + "/exit") or '{"status": null, "why": "hangup"}')
+    return load(job + "/exit", {"status": None, "why": "hangup"})
 
 
 def living(folder):
@@ -73,7 +91,7 @@ def living(folder):
     for job in jobs(folder):
         state = standing(job)
         if state == "orphan":
-            signal_group(int(read(job + "/started")), signal.SIGKILL)
+            signal_group(group(job), signal.SIGKILL)
         if state in ("runs", "orphan"):
             found.append(job)
     return found
@@ -100,7 +118,7 @@ def brief(id, entry):
     text = entry["piece"]["brief"]
     if entry["failed"]:
         folder = f"{runs()}/{id}/{entry['failed']}"
-        said = next((read(f"{folder}/{c}/output") for c in reversed(CHECKS) if os.path.exists(f"{folder}/{c}/output")), None) or ""
+        said = next((read(f"{folder}/{c}/output", END) for c in reversed(CHECKS) if os.path.exists(f"{folder}/{c}/output")), None) or ""
         said = "".join(c for c in said if c.isprintable() or c in "\n\t")[-TOLD:]
         text += f"\n\nYou have tried this before, and the check said no: {entry['piece']['check']}\nThe end of its output:\n{said}"
     return text
@@ -111,8 +129,13 @@ def open_pane(id, entry, job):
     argv = [piece["agent"], "--model", piece["model"], *piece["args"], brief(id, entry)] if agent else ["/bin/sh", "-c", piece["check"]]
     put(job + "/job.json", json.dumps({"id": id, "argv": argv, "folder": piece["folder"], "screen": agent, "ph": shutil.which("ph")}))
     # ph types a resume command into a pane that comes back after a restart, unless its command has a session id.
-    ph.call("new", "-n", pane(job), "-c", piece["folder"] if os.path.isdir(piece["folder"]) else "/", "--",
-            sys.executable, os.path.realpath(wrapper.__file__), "--session-id", f"conductor-{pane(job)}", job)
+    new = lambda folder: ph.call("new", "-n", pane(job), "-c", folder, "--", sys.executable, os.path.realpath(wrapper.__file__), "--session-id", f"conductor-{pane(job)}", job)
+    try:
+        new(piece["folder"])
+    except ph.Refused:
+        # If ph still answers and the name is free, the folder is at fault. The wrapper then fails to enter it, and so the piece fails and not the whole list.
+        if pane(job) not in ph.panes():
+            new("/")
 
 
 def close(job, panes):
@@ -124,39 +147,52 @@ def close(job, panes):
         return True
 
 
-def watch(job, id, entry, shown, now, quiet):
+def watch(job, id, entry, shown, quiet):
     """Looks after a job that runs, and says so in 'over' if it is to end. shown is its pane in ph, None if ph does not say."""
     if os.path.exists(job + "/over") or not os.path.exists(job + "/started"):
         return
-    # asked: seconds in which it asked. since: when the question that is open began.
-    notes = json.loads(read(job + "/notes") or '{"worked": false, "asked": 0, "since": null, "message": ""}')
+    # All in the seconds that the wrapper counts. asked: how long it asked. since: when the question that is open began.
+    now = float(read(job + "/wrapper") or 0)
+    notes = load(job + "/notes", {"worked": False, "asked": 0, "since": None, "message": ""})
     old, state = dict(notes), shown and shown["state"]
     if job.endswith("/agent") and shown:
         if state == "blocked":
-            notes["since"] = notes["since"] or now
-        elif notes["since"]:
+            notes["since"] = now if notes["since"] is None else notes["since"]
+        elif notes["since"] is not None:
             notes["asked"] += now - notes["since"]
             notes["since"] = None
         notes["worked"] = notes["worked"] or state == "working"
         notes["message"] = shown["message"]
         if state in ("done", "error") or state == "idle" and notes["worked"]:
-            quiet.setdefault(job, now)
+            quiet.setdefault(job, time.monotonic())
         else:
             quiet.pop(job, None)
     if notes != old:
         put(job + "/notes", json.dumps(notes))
     if state == "blocked" and limit_words(brief(id, entry), shown["message"], ph.call("read", pane(job))):
         put(job + "/over", "limit")
-    elif job in quiet and now - quiet[job] >= SETTLED:
+    elif job in quiet and time.monotonic() - quiet[job] >= SETTLED:
         put(job + "/over", "done")
-    elif now - written(job + "/started") - notes["asked"] - (now - notes["since"] if notes["since"] else 0) > entry["piece"]["timeout"]:
+    elif (now if notes["since"] is None else notes["since"]) - notes["asked"] > entry["piece"]["timeout"]:
         put(job + "/over", "time")
+
+
+def still_open(folder, panes):
+    """Whether ph has a pane with a job of this attempt: all that can be asked when its files are gone. Its wrapper ends it, and then the pane goes."""
+    for name in (pane(folder + "/agent"), pane(folder + "/check")):
+        there = name in panes and ph.program(name)
+        if there and os.path.dirname(there[0][-1]) == folder:
+            if there[1]:
+                ph.call("close", name)
+            return True
+    return False
 
 
 def begin(id, entry, job, state, panes, now):
     """A job that has not begun: opens its pane, or gives (result, why) if it may not begin any more."""
     piece, first = entry["piece"], os.path.basename(job) == ("agent" if entry["piece"]["agent"] else "check")
-    os.makedirs(job, mode=0o700, exist_ok=True)
+    if not os.path.isdir(job):
+        os.mkdir(job, 0o700)  # not its parents: an attempt whose folder is gone must not look like one that is new
     over = read(job + "/over")
     if not over and os.path.exists(os.path.dirname(job) + "/stop"):
         over = "stopped"
@@ -185,7 +221,7 @@ def judge(entry, folder, job, cut):
     piece, how = entry["piece"], ended(job)
     if how["why"] == "itself" and how["status"] == 0:
         return "passed", ""
-    said = (read(job + "/output") or "").strip().splitlines()[-1:]
+    said = (read(job + "/output", END) or "").strip().splitlines()[-1:]
     if how["why"] == "time":
         why = f"its check was over its time of {piece['timeout']} s"
     elif how["why"] == "hangup":
@@ -193,8 +229,8 @@ def judge(entry, folder, job, cut):
     else:
         why = f"its check ended with {how['status']}" + "".join(": " + line[:200] for line in said)
     if piece["agent"]:
-        notes = json.loads(read(folder + "/agent/notes") or "{}")
-        if limit_words(brief(piece["id"], entry), notes.get("message"), read(folder + "/agent/output")):
+        message = load(folder + "/agent/notes", {"message": ""})["message"]
+        if limit_words(brief(piece["id"], entry), message, read(folder + "/agent/output", END)):
             return "limit", "the plan's limit was reached"
         if cut:
             return "cut-off", f"it was cut off, and {why}"
@@ -204,6 +240,8 @@ def judge(entry, folder, job, cut):
 def advance(id, entry, state, panes, now, quiet):
     """The next step of an attempt that runs. Gives (result, why) once it is over."""
     folder, cut = attempt(id, entry), False
+    if not os.path.isdir(folder):
+        return None if panes is None or still_open(folder, panes) else ("cut-off", "its files in runs/ are gone")
     for name in (("agent", *CHECKS) if entry["piece"]["agent"] else CHECKS):
         job = f"{folder}/{name}"
         stands = standing(job)
@@ -213,7 +251,7 @@ def advance(id, entry, state, panes, now, quiet):
             living(folder)
             return None
         if stands == "runs":
-            watch(job, id, entry, panes and panes.get(pane(job)), now, quiet)
+            watch(job, id, entry, panes and panes.get(pane(job)), quiet)
             return None
         if close(job, panes):
             return None
@@ -281,8 +319,7 @@ def look(quiet):
         for id in some:
             entry = state["pieces"][id]
             try:
-                if state["mode"] == "stop":
-                    os.makedirs(attempt(id, entry), mode=0o700, exist_ok=True)
+                if state["mode"] == "stop" and os.path.isdir(attempt(id, entry)):
                     put(attempt(id, entry) + "/stop", "")
                 if over := advance(id, entry, state, panes, now, quiet):
                     ends[id] = (entry["attempt"], *over)
@@ -292,9 +329,10 @@ def look(quiet):
         until = max([written(attempt(id, e) + "/agent/over") + PAUSE for id, e in running(state).items() if read(attempt(id, e) + "/agent/over") == "limit"], default=0)
         if until > max(now, state["paused_until"] or 0):
             state = log.change(lambda _: [{"op": "pause", "until": until}])
-    if ends:
-        write_ends(ends)
-        return True, True, problem
+        if ends:
+            # Before the others too: an end can bring a pause.
+            write_ends(ends)
+            return True, True, problem
     known = facts(state, panes, problem)
     start, seen = rules.look(state, known, time.time())
     if start:
@@ -302,17 +340,25 @@ def look(quiet):
         strays = [pane(job) for folder in attempts() if folder not in [attempt(*e) for e in running(state).items()] for job in jobs(folder) if standing(job) in ("runs", "orphan")]
         need(not strays, f"{', '.join(strays)} still runs, but the list does not have it as started: conductor stop ends it")
 
+    begun = []
+
     def decide(state):
+        nonlocal problem
         lines = []
         for id in rules.look(state, known, time.time())[0]:
             number = max([state["attempts"].get(id, 0), *numbers(id)]) + 1
             # The folder comes before the line: 'conductor stop' finds every attempt that the log has as started.
-            os.makedirs(f"{runs()}/{id}/{number}", mode=0o700)
+            try:
+                os.makedirs(f"{runs()}/{id}/{number}", mode=0o700)
+            except (FileExistsError, NotADirectoryError) as e:
+                problem = f"{id} cannot start, since something else is in the place of its folder: {e.filename}"
+                continue
+            begun.append(id)
             lines.append({"op": "start", "id": id, "attempt": number, "hash": state["pieces"][id]["hash"]})
         return lines
     if start:
         log.change(decide)
-    return bool(start), any(s in ("waiting", *rules.RUNS) for s, _ in seen.values()), problem
+    return bool(begun), any(s in ("waiting", *rules.RUNS) for s, _ in seen.values()), problem
 
 
 def awake(work, holder):
@@ -348,13 +394,14 @@ def run():
             except (ValueError, OSError) as e:
                 problem = str(e)
             except Exception as e:  # a mistake of ours must not end the night without a word
-                problem = f"the engine made a mistake: {e!r}"
-                if problem != told:
-                    traceback.print_exc()
+                problem = f"the engine made a mistake: {e!r}\n{traceback.format_exc()}"
             if problem != told:
-                put(log.folder() + "/engine.json", json.dumps({"pid": os.getpid(), "problem": problem}))
-                print(time.strftime("%F %T"), problem or "all is well", flush=True)
-                told = problem
+                try:
+                    put(log.folder() + "/engine.json", json.dumps({"pid": os.getpid(), "problem": problem.split("\n")[0]}))
+                    print(time.strftime("%F %T"), problem or "all is well", flush=True)
+                    told = problem
+                except OSError:
+                    pass  # a disk that is full, perhaps: said again in the next look
             if not again:
                 time.sleep(tick)
     finally:
@@ -395,12 +442,22 @@ def stop():
         log.change(lambda state: [{"op": "mode", "mode": "stop"}], broken=True, limit=10)
     except (ValueError, OSError) as e:
         trouble = e
+    gone = lambda: [folder for id, e in running(log.read()[0]).items() if not os.path.isdir(folder := attempt(id, e))]
     while True:
         # After the mode, so all that was ever started has its folder by now.
         for folder in attempts():
             if not any(os.path.exists(f"{folder}/{c}/exit") and ended(f"{folder}/{c}")["why"] in ("itself", "time") for c in CHECKS) and not os.path.exists(folder + "/stop"):
-                put(folder + "/stop", "")
-        left = [pane(job) for folder in attempts() for job in living(folder)]
+                try:
+                    put(folder + "/stop", "")
+                except OSError:
+                    # No room for the mark, as on a full disk. A wrapper ends its program too when ph closes its pane.
+                    try:
+                        panes = ph.panes()
+                        for job in jobs(folder):
+                            close(job, panes)
+                    except ValueError:
+                        pass  # ph does not answer: tried again until the time is up
+        left = [pane(job) for folder in attempts() for job in living(folder)] or [folder for folder in gone() if still_open(folder, ph.panes())]
         if not left:
             break
         need(time.monotonic() < end, f"still runs after 30 s: {', '.join(left)}")
@@ -410,5 +467,5 @@ def stop():
     state, problem = log.read()
     if not problem:
         # Without an engine nobody else would write that they are over.
-        found = {id: (e["attempt"], advance(id, e, state, None, time.time(), {})) for id, e in running(state).items()}
+        found = {id: (e["attempt"], advance(id, e, state, None if os.path.isdir(attempt(id, e)) else {}, time.time(), {})) for id, e in running(state).items()}
         write_ends({id: (number, *over) for id, (number, over) in found.items() if over})

@@ -2,7 +2,7 @@
 
 JOB is a folder in the attempt's folder. The files there:
 job.json    what to run, written by the engine
-wrapper     locked as long as the wrapper lives; its time is when it was last alive
+wrapper     locked as long as the wrapper lives; its time is when it was last alive, its text the seconds that the job has run
 alive       locked by the program and all that it leaves behind
 started     the process group of the program. A job with this file never begins again
 over        written by the engine: end it, and why
@@ -23,9 +23,12 @@ def put(path, text):
     os.rename(f.name, path)
 
 
-def read(path):
+def read(path, last=None):
+    """The text of a file, or only its last bytes. None without a file."""
     try:
         with open(path, errors="replace") as f:
+            if last:
+                f.buffer.seek(max(os.fstat(f.fileno()).st_size - last, 0))
             return f.read()
     except FileNotFoundError:
         return None
@@ -104,7 +107,8 @@ def main(args):
     if not pid:
         os.close(go)
         child(spec, job, wait)
-    status, shown, beat = None, 0, time.monotonic()
+    # This clock stands still while the Mac sleeps and does not jump, so neither ends a healthy job.
+    status, shown, born, beat = None, 0, time.monotonic(), 0
 
     def reap():
         nonlocal status
@@ -145,12 +149,18 @@ def main(args):
     os.close(go)
     why = ""
     while not why and not reap():
-        why = "hangup" if hangup else "stopped" if os.path.exists(stop) else read(job + "/over") or ""
+        try:
+            why = "hangup" if hangup else "stopped" if os.path.exists(stop) else read(job + "/over") or ""
+            os.stat(job + "/wrapper")
+            if time.monotonic() - beat > 1:
+                beat = time.monotonic()
+                os.pwrite(lock, b"%012.1f" % (beat - born), 0)
+        except (FileNotFoundError, NotADirectoryError):
+            why = "hangup"  # our files were taken away, and without them nobody can find the program any more
+        except OSError:
+            pass  # a disk that is full or a folder that is closed for a moment is no reason to end it
         if not spec["screen"]:
             show()
-        if time.monotonic() - beat > 1:
-            beat = time.monotonic()
-            os.utime(job + "/wrapper")
         time.sleep(0 if why else STEP)
     if not why and status:
         time.sleep(2 * STEP)  # a program that dies with its terminal can be faster than our own hangup
@@ -166,7 +176,14 @@ def main(args):
         time.sleep(STEP / 2)
     if not spec["screen"]:
         show()
-    put(job + "/exit", json.dumps({"status": status, "why": why or "itself"}))
+    while os.path.isdir(os.path.dirname(job)):
+        try:
+            os.makedirs(job, exist_ok=True)
+            return put(job + "/exit", json.dumps({"status": status, "why": why or "itself"}))
+        except OSError:
+            if hangup:
+                return
+            time.sleep(1)  # a full disk: without this file the work would count as cut off
 
 
 if __name__ == "__main__":

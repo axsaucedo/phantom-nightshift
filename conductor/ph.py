@@ -4,6 +4,10 @@ import json, os, signal, subprocess
 LIMIT = 10  # seconds; ph answers in milliseconds, but the machine may be busy
 
 
+class Refused(ValueError):
+    """It ended with an error: it said no, or it does not run at all."""
+
+
 def call(*args, limit=LIMIT, program="ph"):
     # With PH_PANE set, to any word, ph opens a pane without moving the owner's focus.
     env = {**os.environ, "PH_PANE": "conductor"}
@@ -18,11 +22,14 @@ def call(*args, limit=LIMIT, program="ph"):
     finally:
         # The group and not only ph: a child of it that lives on would keep the pipes open.
         if p.returncode is None:
-            os.killpg(p.pid, signal.SIGKILL)
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except OSError:
+                pass  # it has just ended. An error from here would take the place of the exit that a signal has asked for
             p.communicate()
     if p.returncode:
         said = err.decode(errors="replace").strip() or f"it ended with {p.returncode}"
-        raise ValueError(f"no answer from ph {args[0]}: {said.splitlines()[-1]}")
+        raise (Refused if p.returncode > 0 else ValueError)(f"no answer from ph {args[0]}: {said.splitlines()[-1]}")
     return out.decode(errors="replace")
 
 

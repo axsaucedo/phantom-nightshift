@@ -8,7 +8,7 @@
 
 All of it is in ROOT, which goes away at the end. After each check the runner calls tidy().
 """
-import atexit, itertools, json, os, pty, select, shutil, signal, subprocess, sys, time
+import atexit, itertools, json, os, pty, select, shutil, signal, subprocess, sys, termios, time
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
 CONDUCTOR = os.path.abspath(os.environ.get("CONDUCTOR_BIN") or os.path.dirname(TESTS) + "/bin/conductor")
@@ -127,12 +127,14 @@ def conductor(here, *args, home=MAIN, stdin="", limit=LIMIT, **more):
     return subprocess.run([CONDUCTOR, *args], env=conductor_env(here, home, **more), cwd=here, input=stdin, capture_output=True, text=True, timeout=limit)
 
 
-def at_terminal(here, answer, *args, home=MAIN, limit=LIMIT, meanwhile=None, ahead=None, **more):
-    """Runs it at a terminal of its own and types the answer, after the question if it is approve. stdout has all that the terminal showed, the answer too. meanwhile() is called while it asks for 'yes', before the answer is typed. ahead is typed before the program begins."""
+def at_terminal(here, answer, *args, home=MAIN, limit=LIMIT, meanwhile=None, ahead=None, cols=None, **more):
+    """Runs it at a terminal of its own and types the answer, after the question if it is approve. stdout has all that the terminal showed, the answer too. meanwhile() is called while it asks for 'yes', before the answer is typed. ahead is typed before the program begins. cols is the width of the terminal; without it the terminal does not know its size."""
     e = conductor_env(here, home, **more)
     pid, fd = pty.fork()
     if pid == 0:
         try:
+            if cols:
+                termios.tcsetwinsize(0, (40, cols))
             os.chdir(here)
             os.execve(CONDUCTOR, [CONDUCTOR, *args], e)
         finally:

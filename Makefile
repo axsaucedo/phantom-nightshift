@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup run look test own holdout lint count
+.PHONY: help setup run look test own holdout night lint count
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -12,6 +12,9 @@ setup: ## check that python3 (3.11 or newer), ph and make are there; installs no
 
 run: ## open the screen
 	@bin/conductor
+
+night: ## a night of about an hour with stand-ins and kills, or a small one: make night T="14 6"
+	@python3 tests/hour.py $(T)
 
 look: ## open the screen over a made-up list with a piece in every state, in ./tmp and without an engine
 	@python3 tests/shot.py --live

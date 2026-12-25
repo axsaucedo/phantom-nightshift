@@ -213,6 +213,26 @@ def check_approve_shows():
     refused(here, "approve", terminal=True)
 
 
+def check_approve_wraps():
+    """Intent 4. Source: own rule. At the terminal's edge a long value goes on behind '| ', so no part of it looks like a field of its own; nothing is lost, and what fits stands as it is."""
+    for cols in 60, 100:
+        here = bench.place()
+        # Spaces that bring the next words to the first column of the next row, where a field stands.
+        fake = lambda n: "tidy" + " " * (cols - n) + "  check    make test" + " " * (cols - 20) + "  timeout  60 s"
+        os.mkdir(here + "/" + "f" * 90)
+        piece = {"id": "a", "folder": here + "/" + "f" * 90, "agent": "claude", "model": "m-1", "brief": "one\n" + fake(17), "check": fake(15), "args": [fake(16)], "project": fake(15)}
+        do(here, "add", "-", stdin=json.dumps([piece]))
+        r = bench.at_terminal(here, "no", "approve", cols=cols, NO_COLOR="1")
+        rows = r.stdout.split("Type yes")[0].splitlines()
+        assert all(len(row) <= cols for row in rows), (cols, [row for row in rows if len(row) > cols])
+        fields = [row.split()[0] for row in rows if re.match("  [a-z]", row)]
+        assert fields == ["folder", "project", "agent", "model", "args", "brief", "check", "after", "filler", "timeout"], fields
+        assert all(re.match("( {11}|  [a-z]+ +)[|] ", row) for row in rows if row[:3] == " " * 3), rows
+        text = "".join(row[13:] for row in rows)
+        assert all(value in text for value in (piece["folder"], piece["project"], piece["check"], piece["args"][0], fake(17))), rows
+        assert "  model    m-1" in rows
+
+
 def check_approve_only_what_was_shown():
     """Intent 4. Source: own rule. A piece that is changed, taken out or added while the question is open is not approved; the others are."""
     here = bench.place()
