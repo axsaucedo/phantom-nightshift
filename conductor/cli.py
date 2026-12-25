@@ -1,5 +1,5 @@
 """The commands. docs/contract.md says what each does."""
-import json, os, re, shlex, sys, time
+import json, os, re, shlex, sys, termios, time
 
 from conductor import engine, log, look, ph, pieces, report, rules, screen
 from conductor.look import visible
@@ -122,6 +122,8 @@ def approve(args):
     need(shown, "there is nothing to approve")
     for id in shown:
         show(state["pieces"][id]["piece"])
+    sys.stdout.flush()
+    termios.tcflush(0, termios.TCIFLUSH)  # what was typed before all this was on the screen is no answer to it
     print(f"\nType yes to approve {len(shown)}: ", end="", flush=True)
     need(sys.stdin.readline().strip() == "yes", "nothing was approved")
     changed = []
