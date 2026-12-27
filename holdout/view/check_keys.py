@@ -105,11 +105,13 @@ def check_full_view_loses_nothing():
 
 def check_typed_before_the_question():
     """Intent 4. Source: own rule. yes and Enter that are typed after the key a but before the question neither approve nor refuse."""
-    with World() as w:
-        w.add(w.piece("one", agent=None), w.piece("two", agent=None))
-        w.command("hold")
-        before, tried = w.bytes(), 0
-        for typed, wait in ((b"yes\r", None), (b"yes\r", 0), (b"yes\r", 0.02), (b"yes\r", 0.05), (b"\r", 0.02)):
+    tried = 0
+    # A world for each try: when the question is faster than the keys, yes is an answer to it and approves the piece.
+    for typed, wait in ((b"yes\r", None), (b"yes\r", 0), (b"yes\r", 0.02), (b"yes\r", 0.05), (b"\r", 0.02)):
+        with World() as w:
+            w.add(w.piece("one", agent=None), w.piece("two", agent=None))
+            w.command("hold")
+            before = w.bytes()
             with Tty(w) as t:
                 t.until("the list", lambda vt: judge_rows(vt.lines(), w.status()))
                 t.key(b"j")
@@ -131,7 +133,7 @@ def check_typed_before_the_question():
                 t.key(b"no\r")
                 until("the screen is back", lambda: b"\x1b[?2026h" in t.read()[shown:])
                 assert w.bytes() == before, "no approved it"
-        assert tried >= 2, "the question was always faster than the keys, so this check tests nothing"
+    assert tried >= 2, "the question was always faster than the keys, so this check tests nothing"
 
 
 def check_a_approves():
