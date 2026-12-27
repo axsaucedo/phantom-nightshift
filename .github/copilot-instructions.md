@@ -1,37 +1,37 @@
-# Working in run-conductor
+# Working in the conductor
 
-This repository is built by an autonomous run. The owner is not at the keyboard. Nobody will answer a question, so nothing here waits for one.
+A program in a pane of phactory (`ph`) that holds a list of approved work for coding agents and starts the next piece only after it has run the check of the one before. `conductor/` is the program, `bin/conductor` starts it, `tests/` and `holdout/` are the checks, `docs/walkthrough/` has the playground's lists and the script that draws the pictures and the film.
 
 - **Keep it simple.** The simplest thing that works: no frameworks, no abstractions for a future nobody asked for. Fewer files and fewer lines win.
-- **Read first.** `RUN.md` is the brief for the run. The design record is in `.github/adrs/001-run-conductor/`: research, ADRs, plan, learnings. `DECISIONS.md` lists every choice made in the owner's place. `STATUS.md` is where the run reports.
-- **Run id.** This run is `2026-12-24-run-conductor`. Every commit body ends with the line `Run: 2026-12-24-run-conductor`. Every worker brief states it.
-- **Commit eagerly, in very small steps.** One logical change per commit, as soon as it works and its checks pass. Conventional subject (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`, `build:`) and a body that says why and how it was verified. Never batch a session's work into one commit.
-- **Branches.** Workers build in git worktrees under `.github/worktrees/<slug>` (gitignored), one branch each. The orchestrator merges into main with `git merge --no-ff` after the checks pass on the merged result, removes the worktree in the same step, and pushes main to origin.
-- **Checks come before features.** A feature arrives with checks that fail before it and pass after. A check drives the real program from outside and looks at what it does across several steps. No tests of one function in isolation unless something must be pinned, and then the reason is in a comment.
-- **Say where each expected answer comes from.** Every check names its source of truth: a real program run live, recorded real data, a published specification, or only our own rule. Prefer the first three. `make test` reports the count of each.
-- **Prove the reference first.** Before relying on a reference program, show it is right in the cases you use, and record where it is wrong.
-- **Never weaken, skip or delete a check to make it pass.** If you think one is wrong, say so in `DECISIONS.md` and leave it.
-- **Holdouts.** `holdout/` holds checks written by a separate worker from the intents, not by the worker that builds the feature. A builder never reads or edits that folder.
-- **Forbidden dependencies.** `FORBIDDEN.md` lists what may not be borrowed, so the run cannot import the hard part. `make lint` fails if one appears.
-- **Count three things, not one.** Changes to the product, to its checks, and to records. `make count` prints them.
-- **Decisions.** Where you would ask the owner, take the default the research page gives, or the simplest reversible choice, and add a line to `DECISIONS.md`: the question, what you chose, why, and how to undo it. If something truly cannot go on without him, write it under "Waiting on the owner" and carry on with everything else.
-- **Learnings.** Append what surprised you, broke, or would change a decision to the current phase's file under `.github/adrs/001-run-conductor/learnings/`, one dated line each.
-- **phactory.** You run in a pane of ph, the owner's terminal multiplexer for agents. Run `ph skill` once and use ph to run long commands beside you and to start and wait for helpers where that fits. Whenever ph gets in your way, lacks something or surprises you, add a dated line to `PH-FEEDBACK.md`. That file is one of the things this run is for.
-- **Machine safety.** Temp files go in `./tmp` (gitignored). Never touch the owner's ph daemon or `~/.ph`, his tmux, terminal, shell rc, editor config, agent settings, other repositories, or any real account or live service. No sudo. Do not install system packages; a missing tool is recorded under "Waiting on the owner". Stop every process you start.
-- **Shared machine.** Eleven runs share this laptop. At most two workers at once. Every test, spike, fuzz or generated-case run uses at most two parallel jobs and does not start hundreds of short processes at once. Keep a reference program running and reuse it where you can. A timeout in a check under this load is suspect before it is a failure.
-- **The look.** Everything drawn for a person follows `docs/look.md`, the purple neon look of phactory. Output to a pipe and `--json` stay plain. A check holds the exact colours, and that plain output has none.
-- **Holdouts come first.** The holdout checks of a phase are written before its builder starts, and the open questions of their writer go back into the contract.
-- **The real event first.** The first checks of a phase have the real event in them (a real kill, a real `ph close`, a real failing command) and the ordinary use of each command, not only generated cases.
-- **Never change directory** in a script or a command that others share. Use full paths or `git -C`.
-- **Stop only what you started,** by its process id. Never `pkill` or `killall` by a pattern: other runs use the same names.
-- **Never show secrets.** Never print or list environment variables, tokens, keychains or credential files. No `env`, `printenv`, `set` or `export -p`, and no dumping of variables by prefix. If you must know about one, test only whether it is set, and never show its value.
-- **Know what a name starts.** Before you start a program by a bare name, check with `type NAME` that it is not the owner's alias or function for a real account or profile.
-- **Writing.** Short plain sentences, present tense, no em-dashes, straight quotes, no hard-wrapped Markdown. Code comments say why, not what.
+- **The contract decides.** `docs/contract.md` says what the program does, seen from outside. The checks are written against it and not against the code. Change it first when the behaviour changes.
+- **One log, one engine, one wrapper.** Every decision is a line in `log.jsonl`, one engine reads it, and a wrapper in each pane writes down how its job ended. Nothing starts that a person has not approved by its exact text. `.github/adrs/001-run-conductor/adrs/` holds these two decisions. Update them when the design changes.
+- **Checks come before features.** A feature arrives with checks that fail before it and pass after. A check drives the real program from outside and looks at what it does across several steps. The first checks of a feature have the real event in them: a real kill, a real `ph close`, a real failing command.
+- **Say where each expected answer comes from.** The first line of a check names its source: `make`, `ph`, `processes`, `exit status`, `spec` or `own rule`. Prefer the first five. The runner counts them.
+- **Never weaken, skip or delete a check to make it pass.** If you think one is wrong, say so in `docs/DECISIONS.md` and leave it.
+- **Holdouts.** `holdout/` holds checks that were written from the contract by somebody who did not build the feature. Who builds one does not read or edit them, and runs `make own`.
+- **Dependencies.** `FORBIDDEN.md` lists what may not be used: nothing outside Python's standard library, and no scheduler of others in the product. `make lint` enforces it.
+- **No real agent and no ph but our own in a check.** Checks use the stand-ins of `tests/standin.py` and a ph daemon of their own under `~/.ph-conductor-*`, which the bench starts and removes. They never touch the ph that you work in.
+- **Stop only what you started,** by its process id. Never `pkill` or `killall` by a pattern. Never change directory in a script that others share.
+- **A slow machine.** A timeout in a check under load is suspect before it is a failure. `check_motion` measures steps of 200 ms and fails at low priority.
+- **The look.** Everything drawn for a person follows `docs/look.md`. Output to a pipe and `--json` have no colour and no escape.
+- **Commits.** Small, one logical change each, with a conventional subject and a body that says why and how it was verified.
+- **Writing.** Short plain sentences, present tense, straight quotes, no hard-wrapped Markdown. Code comments say why, not what.
 
 ## Commands
 
-Run everything through `make`; `make` alone lists the targets. `make test` runs all checks, `make own` those without the holdouts, which is what a builder runs, and `make holdout` only the holdouts. `T="order bench"` takes some of `own` or `holdout`.
+`make` alone lists the targets. You need macOS, Python 3.11 or newer and `ph` on the `PATH`.
 
-## Agent instruction files
+| | |
+|---|---|
+| `make setup` | looks whether all is there, installs nothing |
+| `make lint` | forbidden dependencies, dashes and quotes, files that do not compile |
+| `make own` | the checks of `tests/`, or some: `make own T="rules screen"` |
+| `make holdout` | the checks of `holdout/`, or some: `make holdout T="night/"` |
+| `make test` | both |
+| `make night` | an hour with stand-ins and kills. `make night T="14 6"` is a minute |
+| `make look`, `make try` | the screen over a made-up list, and the playground of `WALKTHROUGH.md` |
+| `python3 docs/walkthrough/render.py` | draws the pictures and the film again, from the real program |
 
-`.github/copilot-instructions.md` is the one real file. `CLAUDE.md` and `AGENTS.md` at the root are symlinks to it. Only ever edit the real file.
+Run `make lint` and the checks of what you touched before a commit, and `make test` after a change to `conductor/`.
+
+`.github/copilot-instructions.md` is the one real file. `CLAUDE.md` and `AGENTS.md` are symlinks to it.
