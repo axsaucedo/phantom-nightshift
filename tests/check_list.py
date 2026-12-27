@@ -1,5 +1,5 @@
 """Checks of the commands that keep the list, all from outside. The engine comes later, so its lines are written into the log here as docs/contract.md has them."""
-import fcntl, hashlib, json, os, re, subprocess, threading
+import fcntl, hashlib, json, os, re, subprocess, sys, threading
 
 import bench
 
@@ -435,3 +435,13 @@ def check_two_writers():
             said = late.communicate(timeout=bench.LIMIT)[1]
     assert late.returncode == 1 and "a7" in said, said
     assert "late" not in names(here) and status(here)["engine"]["problem"] == ""
+
+
+def check_other_system():
+    """Intent 1. Source: exit status. On a system that is not macOS a command is refused in one line, and nothing is written."""
+    here = bench.place()
+    program = "import runpy, sys; sys.platform = 'linux'; sys.argv = sys.argv[1:]; runpy.run_path(sys.argv[0], run_name='__main__')"
+    words = [sys.executable, "-c", program, bench.CONDUCTOR, "add", "a", "--check", "true"]
+    r = subprocess.run(words, env=bench.conductor_env(here), cwd=here, capture_output=True, text=True)
+    assert (r.returncode, r.stdout, r.stderr) == (1, "", "conductor runs on macOS only\n"), r
+    assert not os.path.exists(here + "/data"), os.listdir(here)
