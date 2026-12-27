@@ -61,3 +61,7 @@ Why: a picture then cannot show what the program does not do, and a walkthrough 
 ## Checks of motion need normal priority
 
 `check_motion` in `tests/check_screen.py` measures steps of 200 ms. It fails when the checks run at low priority.
+
+## The holdouts of the view read what ph draws
+
+`cells` in `holdout/view/rig.py` asks ph for its frames, to see the screen as a person does and not as the conductor wrote it. It depends on the shape of that answer, which is not a documented command of ph: when ph changes it, `check_wide_text` fails in the rig and not in the program.

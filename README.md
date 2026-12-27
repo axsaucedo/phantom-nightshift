@@ -90,14 +90,20 @@ A piece is a brief for an agent and a command that checks the result, or only a 
 
 The checks drive the real program from outside, in a ph daemon of their own, and say where each expected answer comes from: GNU make for the order of work, ph for what is open and who asks, the process list, an exit status, or only our own rule. `holdout/` holds the checks that were written from [the contract](docs/contract.md) without a look at the code.
 
-- The record of 25 December 2026, [docs/REPORT.md](docs/REPORT.md): 88 of 88 checks of `tests/` and 123 of 123 of `holdout/` passed, and 93 of the 211 have a source that is not our own rule.
-- The same record: a night of 53 minutes with 100 pieces, 138 starts and 28 kills of the engine, of wrappers and of ph ended as make said it should, with no piece run twice and the unapproved piece never started.
-- `check_motion` measures steps of 200 ms on the screen and fails on a machine that runs the checks at low priority.
+On 27 December 2026 `make test` ran in a fresh clone, on a Mac under heavy load and at low priority, with ph 0.1.0 as built on 26 December:
+
+- 88 of the 89 checks of `tests/` and 121 of the 123 of `holdout/` passed. 93 of the 212 have a source that is not our own rule.
+- `check_wide_text` in `holdout/` fails every time with this ph. It reads the cells that ph draws through ph's own `frames` request, and ph answers it in another shape than on 25 December. So that wide text does not tear the frame was not checked on that day.
+- `check_motion` measures steps of 200 ms on the screen. It fails at low priority and passed when run alone at normal priority.
+- `check_typed_before_the_question` ran into its limit of 90 seconds in the full run and passed when run alone.
+- `make night T="14 6"` ended with nothing wrong: 14 pieces, 17 starts, 5 kills of the engine and 1 of a wrapper, and the same pieces failed and were left out as with make.
+
+The record of 25 December 2026, [docs/REPORT.md](docs/REPORT.md), has all 211 checks of that day passing, and a night of 53 minutes with 100 pieces, 138 starts and 28 kills of the engine, of wrappers and of ph that ended as make said it should, with no piece run twice and the unapproved piece never started.
 
 ```sh
 make lint                # forbidden dependencies and the rules of writing, a second
 make own T=rules         # some of the checks of tests/
-make test                # all of them
+make test                # all of them, about half an hour
 make night T="14 6"      # a night of a minute, in which parts of the conductor are killed
 make night               # the same for an hour, with kills of ph itself
 ```
