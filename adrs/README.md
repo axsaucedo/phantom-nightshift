@@ -42,5 +42,5 @@ A program in a pane of phactory (`ph`) that holds a list of work a person has ap
 | `conductor/` | the program, about 1,900 lines of Python with no dependency |
 | `tests/` | the bench, the stand-in, the checks of those who build, the playground and the long night |
 | `holdout/` | checks written from the contract without a look at the code |
-| `docs/` | the contract, the look, the walkthrough's pictures and lists, the film, and the records of version 1 |
+| `docs/` | the contract, the look, the walkthrough's pictures and lists, and the film |
 | `.github/adrs/001-run-conductor/` | the design record of version 1 |

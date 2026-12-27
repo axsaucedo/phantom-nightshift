@@ -7,7 +7,7 @@ A program in a pane of phactory (`ph`) that holds a list of approved work for co
 - **One log, one engine, one wrapper.** Every decision is a line in `log.jsonl`, one engine reads it, and a wrapper in each pane writes down how its job ended. Nothing starts that a person has not approved by its exact text.
 - **Checks come before features.** A feature arrives with checks that fail before it and pass after. A check drives the real program from outside and looks at what it does across several steps. The first checks of a feature have the real event in them: a real kill, a real `ph close`, a real failing command.
 - **Say where each expected answer comes from.** The first line of a check names its source: `make`, `ph`, `processes`, `exit status`, `spec` or `own rule`. Prefer the first five. The runner counts them.
-- **Never weaken, skip or delete a check to make it pass.** If you think one is wrong, say so in `docs/DECISIONS.md` and leave it.
+- **Never weaken, skip or delete a check to make it pass.** If you think one is wrong, say so in the commit or the pull request and leave it.
 - **Holdouts.** `holdout/` holds checks that were written from the contract by somebody who did not build the feature. Who builds one does not read or edit them, and runs `make own`.
 - **Dependencies.** `FORBIDDEN.md` lists what may not be used: nothing outside Python's standard library, and no scheduler of others in the product. `make lint` enforces it.
 - **No real agent and no ph but our own in a check.** Checks use the stand-ins of `tests/standin.py` and a ph daemon of their own under `~/.ph-conductor-*`, which the bench starts and removes. They never touch the ph that you work in.

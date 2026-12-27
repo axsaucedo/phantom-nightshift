@@ -98,7 +98,7 @@ On 27 December 2026 `make test` ran in a fresh clone, on a Mac under heavy load 
 - `check_typed_before_the_question` ran into its limit of 90 seconds in the full run and passed when run alone.
 - `make night T="14 6"` ended with nothing wrong: 14 pieces, 17 starts, 5 kills of the engine and 1 of a wrapper, and the same pieces failed and were left out as with make.
 
-The record of 25 December 2026, [docs/REPORT.md](docs/REPORT.md), has all 211 checks of that day passing, and a night of 53 minutes with 100 pieces, 138 starts and 28 kills of the engine, of wrappers and of ph that ended as make said it should, with no piece run twice and the unapproved piece never started.
+On 25 December 2026 all 211 checks of that day passed, and a night of 53 minutes with 100 pieces, 138 starts and 28 kills of the engine, of wrappers and of ph ended as make said it should, with no piece run twice and the unapproved piece never started.
 
 ```sh
 make lint                # forbidden dependencies and the rules of writing, a second
@@ -108,7 +108,7 @@ make night T="14 6"      # a night of a minute, in which parts of the conductor 
 make night               # the same for an hour, with kills of ph itself
 ```
 
-What is not known: how a real agent behaves under it, time limits over a real sleep of the Mac, and `stop` on a disk that is really full. [docs/REPORT.md](docs/REPORT.md) has the whole list.
+What is not known: how a real agent behaves under it, time limits over a real sleep of the Mac, `stop` on a disk that is really full, and whether the look is right in a window with the shader of ph. An agent that leaves its process group is not followed. An agent runs as you do, so one that means harm can write into the list by hand: the approval keeps out mistakes only.
 
 ## For those who change it
 

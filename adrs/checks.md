@@ -36,7 +36,7 @@ Why: who builds a feature tests what they thought of. The holdouts of version 1 
 
 ## Never weaken a check to make it pass
 
-A check that seems wrong is named in `docs/DECISIONS.md` and left. A check is changed only for a fault of its own, such as a race, and the commit says how that fault was shown.
+A check that seems wrong is named in the commit or the pull request and left. A check is changed only for a fault of its own, such as a race, and the commit says how that fault was shown.
 
 Why: a check that bends to the program checks nothing.
 
