@@ -1,6 +1,4 @@
-<!-- banner -->
-
-# phantom-nightshift
+<h1 align="center"><img src="docs/banner.png" alt="phantom-nightshift: approved work, run through the night" width="820"></h1>
 
 A conductor for a night of coding agents. `conductor` is a program in a pane of [phactory](https://github.com/axsaucedo/phactory) that holds a list of work you have approved, starts each piece in a pane of its own, and starts the next piece only after it has run the check of the one before itself. What an agent says about its own work does not count.
 
