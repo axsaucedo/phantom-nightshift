@@ -1,4 +1,4 @@
-"""Makes the pictures of WALKTHROUGH.md: python3 docs/walkthrough/render.py. It takes about eight minutes.
+"""Makes the pictures of WALKTHROUGH.md and the film of the README: python3 docs/walkthrough/render.py. It takes about ten minutes.
 
 It opens the playground of 'make try' in a pseudo terminal, types what the walkthrough says, and draws the cells of that terminal as they are at that moment. Nothing in the pictures is written by hand.
 """
@@ -15,6 +15,7 @@ DEMO = HERE + "/demo"
 CONDUCTOR = "conductor"
 
 ESCAPE = re.compile(r"\x1b\[([?>=<]?)([0-9;:]*)[ -/]*([@-~])|\x1b[\]P_^].*?(?:\x1b\\|\x07)|\x1b[^\[\]P_^]|[\x00-\x1f\x7f]|[^\x00-\x1f\x7f]", re.S)
+W, H = 9.03, 20  # the size of a cell in the pictures
 CUT = re.compile(r"\x1b(?:\[[?>=<]?[0-9;:]*[ -/]*|[\]P_^](?:(?!\x1b\\|\x07).)*)?\Z", re.S)
 
 
@@ -70,32 +71,35 @@ class Screen(Terminal):
             self.escape(private, n, letter)
 
 
+def lines(row, w, y):
+    """The grounds and the letters of one row of cells, at row y. Letters of one colour are one text, and each sign that is no ASCII stands alone at its cell, since its width is not sure."""
+    rects, texts, x = [], [], 0
+    while x < w:
+        end = x + 1
+        while end < w and row[end].ground == row[x].ground:
+            end += 1
+        if row[x].ground:
+            rects.append(f'<rect x="{10 + x * W:.1f}" y="{10 + y * H}" width="{(end - x) * W + 0.4:.1f}" height="{H}" fill="#{bytes(row[x].ground).hex()}"/>')
+        x = end
+    for part in re.finditer("[!-~](?:[ -~]*[!-~])?|[^ -~]", "".join(c.text[:1] or "\0" for c in row)):
+        at, end = part.span()
+        while at < end:
+            ink, to = row[at].ink, at + 1
+            while to < end and (row[to].ink == ink or row[to].text == " "):
+                to += 1
+            text = "".join(c.text for c in row[at:to]).rstrip()
+            if text and text != "\0":
+                fit = f' textLength="{len(text) * W:.1f}"' if len(text) > 1 else ""
+                texts.append(f'<text x="{10 + at * W:.1f}" y="{10 + y * H + 15}"{fit} fill="#{bytes(ink or (230, 230, 230)).hex()}">{html.escape(text)}</text>')
+            at = to
+    return rects, texts
+
+
 def svg(t):
-    """The cells as a picture. Letters of one colour in a row are one text, and each sign that is no ASCII stands alone at its cell, since its width is not sure."""
-    W, H = 9.03, 20
+    """The cells as a picture."""
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{t.w * W + 20:.0f}" height="{t.h * H + 20}" font-family="Menlo, monospace" font-size="15" xml:space="preserve"><rect width="100%" height="100%" fill="#0b0810"/>']
-    for y, row in enumerate(t.cells):
-        x = 0
-        while x < t.w:
-            end = x + 1
-            while end < t.w and row[end].ground == row[x].ground:
-                end += 1
-            if row[x].ground:
-                out.append(f'<rect x="{10 + x * W:.1f}" y="{10 + y * H}" width="{(end - x) * W + 0.4:.1f}" height="{H}" fill="#{bytes(row[x].ground).hex()}"/>')
-            x = end
-    for y, row in enumerate(t.cells):
-        for part in re.finditer("[!-~](?:[ -~]*[!-~])?|[^ -~]", "".join(c.text[:1] or "\0" for c in row)):
-            at, end = part.span()
-            while at < end:
-                ink, to = row[at].ink, at + 1
-                while to < end and (row[to].ink == ink or row[to].text == " "):
-                    to += 1
-                text = "".join(c.text for c in row[at:to]).rstrip()
-                if text and text != "\0":
-                    fit = f' textLength="{len(text) * W:.1f}"' if len(text) > 1 else ""
-                    out.append(f'<text x="{10 + at * W:.1f}" y="{10 + y * H + 15}"{fit} fill="#{bytes(ink or (230, 230, 230)).hex()}">{html.escape(text)}</text>')
-                at = to
-    return "\n".join(out + ["</svg>\n"])
+    rows = [lines(row, t.w, y) for y, row in enumerate(t.cells)]
+    return "\n".join(out + [r for rects, _ in rows for r in rects] + [x for _, texts in rows for x in texts] + ["</svg>\n"])
 
 
 def save(t, name):
@@ -162,14 +166,17 @@ class Tour:
         self.rest(1.5)
 
     def pick(self, id):
-        """Moves the selection of the screen to a piece, from the top down."""
+        """Moves the selection of the screen to a piece, from the top down. It waits up to two seconds after each key, since a busy machine draws late."""
+        seen = lambda: any(re.search(f"▌. {id} ", row) for row in self.t.rows())
         self.type("k" * 15)
-        self.rest(0.6)
-        for _ in range(15):
-            if any(re.search(f"▌. {id} ", row) for row in self.t.rows()):
+        for _ in range(16):
+            end = time.monotonic() + 2
+            while time.monotonic() < end and not seen():
+                self.t.read()
+            if seen():
+                self.rest(0.4)
                 return
             self.type("j")
-            self.rest(0.4)
         raise AssertionError(f"{id} cannot be selected:\n{self.t.text()}")
 
 
@@ -322,11 +329,90 @@ def tour():
     t.t.end()
 
 
+def film():
+    """The film of the README, docs/film.svg: a night of seven pieces in the playground. Each change of the screen is a picture, and they are shown one after the other. A row that stays the same is kept once, which makes the file small."""
+    w, h = 132, 30
+    t = Tour(w, h)
+    rows, shots = {}, []
+
+    def shot(label, seconds=0.5):
+        t.t.wait(lambda: True)
+        ids = [rows.setdefault("".join(sum(lines(row, w, 0), [])), len(rows)) for row in t.t.cells]
+        if shots and shots[-1][:2] == [ids, label]:
+            shots[-1][2] += seconds
+        else:
+            shots.append([ids, label, seconds])
+
+    def typed(label, text, *texts, seconds=1.5):
+        for at in range(0, len(text), 3):
+            t.t.type(text[at:at + 3])
+            t.rest(0.15)
+            shot(label, 0.12)
+        t.t.type("\r")
+        t.rest()
+        if texts:
+            t.t.see(*texts)
+        t.rest(0.5)
+        shot(label, seconds)
+
+    def watch(label, what):
+        """A picture every second until the program itself says in 'status --json' that it is so."""
+        end = time.monotonic() + bench.LIMIT
+        while True:
+            t.rest(0.8)
+            shot(label)
+            now = {p["id"]: p["state"] for p in json.loads(subprocess.run([DEMO, "conductor", "status", "--json"], capture_output=True, text=True).stdout)["pieces"]}
+            if all(now.get(k) == v for k, v in what.items()):
+                return
+            assert time.monotonic() < end, f"{what} did not come:\n{t.t.text()}"
+
+    shot("a playground: a ph of its own, with stand-ins for the agents", 2)
+    t.shell()
+    typed("seven pieces of work, for three agents", f"{CONDUCTOR} add night.json", "to be approved")
+    typed("agents may start", f"{CONDUCTOR} set agents=on", "agents=on", seconds=1)
+    typed("only a person at a terminal approves", f"{CONDUCTOR} approve", "Type yes to approve", seconds=2.5)
+    typed("only a person at a terminal approves", "yes", "approved ", seconds=1)
+    typed("the engine works through the list, in the background", f"{CONDUCTOR} start", "the engine runs now", seconds=0.5)
+    t.screen()
+    watch("each piece has a pane of its own, and three run at once", {"pick-a-colour": "asking"})
+    t.pick("pick-a-colour")
+    shot("one asks, and the others go on", 2)
+    t.type("\r")
+    t.t.see("Two colours fit the page.")
+    shot("Enter goes to the pane that asks", 1.5)
+    typed("Enter goes to the pane that asks", "blue", seconds=1)
+    # Back to the list: when the pane of the agent closes, ph shows the next tab and not the first.
+    t.click(" 1 try")
+    t.screen()
+    watch("the check decides, and not what the agent says", {"old-links": "failed", "new-menu": "left-out"})
+    watch("a failure costs only what waits for it", {"printer": "passed", "long-test": "passed"})
+    shot("the morning", 3)
+    t.shell()
+    typed("what happened in the night", f"{CONDUCTOR} report", "long-test", seconds=5)
+    subprocess.run([DEMO, "end"], check=True)
+    t.t.end()
+
+    total, at = sum(s[2] for s in shots), 0
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w * W + 20:.0f}" height="{h * H + 52}" font-family="Menlo, monospace" font-size="15" xml:space="preserve"><rect width="100%" height="100%" fill="#0b0810"/>',
+           "<defs>" + "".join(f'<g id="r{n}">{row}</g>' for row, n in rows.items()) + "</defs>"]
+    for n, (ids, label, seconds) in enumerate(shots):
+        a, b, last = at / total, (at + seconds) / total, n == len(shots) - 1
+        at += seconds
+        values, times = ("visible;hidden", f"0;{b:.4f}") if n == 0 else ("hidden;visible", f"0;{a:.4f}") if last else ("hidden;visible;hidden", f"0;{a:.4f};{b:.4f}")
+        # Where nothing moves, as in a still picture of the page, the last screen stays.
+        out.append(f'<g visibility="{"visible" if last else "hidden"}"><animate attributeName="visibility" values="{values}" keyTimes="{times}" dur="{total:.2f}s" calcMode="discrete" repeatCount="indefinite"/>'
+                   + "".join(f'<use href="#r{i}" y="{y * H}"/>' for y, i in enumerate(ids))
+                   + f'<text x="14" y="{h * H + 38}" fill="#b0b0ba">{html.escape(label)}</text></g>')
+    with open(REPO + "/docs/film.svg", "w") as f:
+        f.write("\n".join(out + ["</svg>\n"]))
+    print(f"film: {len(shots)} pictures, {len(rows)} rows, {total:.0f} seconds", flush=True)
+
+
 def main():
-    """All pictures, or some: render.py tour, and look and small_night for the first and the last."""
+    """All pictures and the film, or some: render.py tour, look and small_night for the first and the last picture, and film."""
     if os.path.exists(playground.HERE):
         sys.exit("the playground is open; end it first: " + DEMO + " end")
-    for name in sys.argv[1:] or ("look", "tour", "small_night"):
+    for name in sys.argv[1:] or ("look", "tour", "small_night", "film"):
         globals()[name]()
         bench.stop()
 
