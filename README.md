@@ -55,5 +55,3 @@ To begin at a set time, or to come back after a restart of the Mac, let `ph auto
 `docs/contract.md` says what the program does, `docs/look.md` how it looks, and `.github/adrs/001-run-conductor/` why it is built this way. The list is one file, `~/.conductor/log.jsonl`, to which every decision is added as a line. One engine reads it once a second, and one small wrapper in each pane writes down how its job ended.
 
 `make test` runs all checks and takes about 45 minutes on a busy machine, `make own` about 12. `make night` lets a night of an hour run with stand-ins while its parts are killed. No check starts a real agent or touches your own ph.
-
-This repository was built by an autonomous run. `RUN.md` is its brief and `REPORT.md` its report.
