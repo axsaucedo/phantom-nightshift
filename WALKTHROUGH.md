@@ -21,8 +21,8 @@ What is deliberately not there: no database, no server, no network, no account, 
 You need macOS with `git` and `make`, Python 3.11 or newer, and `ph` on your `PATH`. Nothing gets installed.
 
 ```sh
-git clone https://github.com/axsaucedo/NAME-OPEN.git
-cd NAME-OPEN
+git clone https://github.com/axsaucedo/phantom-nightshift.git
+cd phantom-nightshift
 make setup
 ```
 
