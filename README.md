@@ -1,45 +1,72 @@
-# run-conductor
+<!-- banner -->
 
-A run conductor for [phactory](https://github.com/axsaucedo/phactory), the terminal multiplexer for agents. It is a program in a pane that holds a list of work you have approved. It starts the next piece only after the check of the one before has passed, within your limits, through the night.
+# phantom-nightshift
 
-A piece of work is a brief for an agent and a command that checks the result, or only a command. The conductor starts the agent in a pane of its own, waits until it is done, and runs the check itself. What the agent says about its own work does not count.
+A conductor for a night of coding agents. `conductor` is a program in a pane of [phactory](https://github.com/axsaucedo/phactory) that holds a list of work you have approved, starts each piece in a pane of its own, and starts the next piece only after it has run the check of the one before itself. What an agent says about its own work does not count.
+
+![A film of a night in the playground: seven pieces are put in the list and approved, the engine starts three at once, one asks a question and gets its answer, one fails its check so that only the piece that waits for it is left out, and the report says what happened.](docs/film.svg)
+
+**Take care:** no real agent has run under it yet. Every check and every picture uses stand-ins that have the names of the agents and do what a small script says. How Claude Code, Codex and Copilot CLI behave under it is the first thing to find out.
+
+## What you need
+
+- macOS. It was built and tested on macOS 27 on Apple silicon only.
+- Python 3.11 or newer. It was tested with 3.13.6. Nothing outside the standard library is used.
+- `git` and `make`, which Apple's command line tools have.
+- [phactory](https://github.com/axsaucedo/phactory) with `ph` on your `PATH`. It was tested with ph 0.1.0.
+
+There is nothing to install: the program runs from the clone.
 
 ## Try it
 
-You need macOS, Python 3.11 or newer and `ph`. There is nothing to install. `make setup` looks whether all is there, `make look` opens the screen over a made-up list. `WALKTHROUGH.md` leads you through every feature with pictures, in a playground with stand-ins (`make try`).
+```sh
+git clone https://github.com/axsaucedo/phantom-nightshift.git
+cd phantom-nightshift
+make setup    # looks whether python3, ph and make are there, and installs nothing
+make try      # opens the playground
+```
+
+The playground is a second ph inside your terminal, with a list of its own and stand-ins for the agents. It starts no real agent and touches neither your own ph nor `~/.conductor`. It has a shell on the left and the screen of the conductor on the right. Type this in the shell, one line at a time, and watch the right:
 
 ```sh
-bin/conductor add hello --check 'make --version'     # put a piece in the list
-bin/conductor add world --after hello --check true   # this one waits for the first
-bin/conductor approve                                # read them, then type yes
-bin/conductor start                                  # the engine, in the background
+conductor add night.json     # seven pieces for three agents, from a file
+conductor set agents=on      # once: until then no agent starts
+conductor approve            # read them, then type yes
+conductor start              # the engine, in the background
+conductor report             # when nothing runs any more: what happened
+```
+
+One piece asks a question: click the right pane, move to it with `j` and `k`, press Enter and answer in its pane. To end the playground, run `docs/walkthrough/demo end` in another shell at the root of the clone.
+
+[WALKTHROUGH.md](WALKTHROUGH.md) shows every feature in 18 steps, with pictures of the real program.
+
+## On your own work
+
+Outside the playground the program is `bin/conductor`. It opens its panes in your own ph and keeps its list in `~/.conductor`, or where `CONDUCTOR_DIR` points.
+
+```sh
+bin/conductor add hello --check 'make --version'     # a piece with only a check
+bin/conductor add parser -c ~/work/parser --after hello --agent claude --model FULL-MODEL-NAME --brief-file brief.md --check 'make test'
+bin/conductor approve
+bin/conductor start
 bin/conductor                                        # the screen
-bin/conductor report                                 # what happened
 ```
 
-A piece for an agent names the agent, the model and the brief:
+A piece is a brief for an agent and a command that checks the result, or only a command. Agents can fill the list themselves with `conductor add FILE.json` or `conductor add -`. They cannot approve. The last part of the walkthrough leads through a first try with a real agent.
 
-```sh
-bin/conductor add parser -c ~/work/parser --agent claude --model FULL-MODEL-NAME --brief-file brief.md --check 'make test'
-bin/conductor set agents=on      # once: until then no agent starts
-```
-
-Agents can fill the list themselves with `conductor add FILE.json` or `conductor add -`. They cannot approve.
-
-## What it holds to
+## What works
 
 - Only what you approved starts. An approval names the exact text of a piece, so a piece that changes afterwards has to be approved again. `approve`, `set` and `go` work only for a person at a terminal.
-- When a check fails, the agent gets one more try with the output of the check. If that fails too, only the work that waits for it is left out.
-- A piece that asks something waits for you, and one other goes on in its place.
+- A piece waits for the checks of the pieces that it names, and the conductor runs each check itself.
+- Limits: how many run at once, how many of one project, and how many agents start in 24 hours.
+- When a check fails, a new agent gets one more try, with the output of the check. If that fails too, only the work that waits for it is left out.
+- A piece that asks something waits for you, and one other goes on in its place. Enter on the screen takes you to its pane.
 - `conductor hold` lets what runs finish. `conductor stop` ends everything at once. `conductor go` starts again.
 - Kill the engine, a pane or ph itself, and nothing is lost or done twice after `conductor start`.
 - When the list cannot be read or ph does not answer, nothing starts, and the status says why.
+- `conductor report` says what ran in the night and how it ended. `status` and `report` give JSON with `--json`.
 
-The approval keeps mistakes out, and not an attacker. An agent runs as you do and could write into the list's file by hand.
-
-## Settings
-
-| | Default | |
+| Setting | Default | |
 |---|---|---|
 | `all` | 3 | how many run at once |
 | `project` | 1 | how many of one project |
@@ -48,10 +75,39 @@ The approval keeps mistakes out, and not an attacker. An agent runs as you do an
 | `low` | 3 | the screen calls you when fewer approved pieces are left |
 | `agents` | off | whether agents may start at all |
 
-To begin at a set time, or to come back after a restart of the Mac, let `ph auto` run `conductor start`.
+## What is missing on purpose
+
+- It does not judge work. The check that you give decides, and a weak check passes weak work.
+- It never merges, pushes or changes your repositories itself. Agents and checks do what you let them do.
+- It has no clock. To begin at a set time, or to come back after a restart of the Mac, let `ph auto` run `conductor start`.
+- You cannot write or change a piece on the screen, only approve it there.
+- It runs on one Mac, with no server, no account and no page for the phone.
+- Linux and other terminals than ph are not supported.
+
+**The approval keeps mistakes out, and not an attacker.** An agent runs as you do and could write into the file of the list by hand.
+
+## How it is checked
+
+The checks drive the real program from outside, in a ph daemon of their own, and say where each expected answer comes from: GNU make for the order of work, ph for what is open and who asks, the process list, an exit status, or only our own rule. `holdout/` holds the checks that were written from [the contract](docs/contract.md) without a look at the code.
+
+- The record of 25 December 2026, [docs/REPORT.md](docs/REPORT.md): 88 of 88 checks of `tests/` and 123 of 123 of `holdout/` passed, and 93 of the 211 have a source that is not our own rule.
+- The same record: a night of 53 minutes with 100 pieces, 138 starts and 28 kills of the engine, of wrappers and of ph ended as make said it should, with no piece run twice and the unapproved piece never started.
+- `check_motion` measures steps of 200 ms on the screen and fails on a machine that runs the checks at low priority.
+
+```sh
+make lint                # forbidden dependencies and the rules of writing, a second
+make own T=rules         # some of the checks of tests/
+make test                # all of them
+make night T="14 6"      # a night of a minute, in which parts of the conductor are killed
+make night               # the same for an hour, with kills of ph itself
+```
+
+What is not known: how a real agent behaves under it, time limits over a real sleep of the Mac, and `stop` on a disk that is really full. [docs/REPORT.md](docs/REPORT.md) has the whole list.
 
 ## For those who change it
 
-`docs/contract.md` says what the program does, `docs/look.md` how it looks, and `.github/adrs/001-run-conductor/` why it is built this way. The list is one file, `~/.conductor/log.jsonl`, to which every decision is added as a line. One engine reads it once a second, and one small wrapper in each pane writes down how its job ended.
+[adrs/README.md](adrs/README.md) is the architecture as it is now, in four short files. [docs/contract.md](docs/contract.md) says what the program does and [docs/look.md](docs/look.md) how it looks. The list is one file, `log.jsonl`, to which every decision is added as a line. One engine reads it once a second, and one small wrapper in each pane writes down how its job ended. The program is about 1,900 lines of Python.
 
-`make test` runs all checks and takes about 45 minutes on a busy machine, `make own` about 12. `make night` lets a night of an hour run with stand-ins while its parts are killed. No check starts a real agent or touches your own ph.
+## License
+
+[Apache-2.0](LICENSE). [NOTICE](NOTICE) says what comes from where.
