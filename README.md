@@ -81,6 +81,7 @@ A piece is a brief for an agent and a command that checks the result, or only a 
 
 - It does not judge work. The check that you give decides, and a weak check passes weak work.
 - It never merges, pushes or changes your repositories itself. Agents and checks do what you let them do.
+- A time limit holds only while an engine runs. The engine is what ends an agent or a check that is over its time, so with the engine dead nothing is ended until `conductor start`.
 - It has no clock. To begin at a set time, or to come back after a restart of the Mac, let `ph auto` run `conductor start`.
 - You cannot write or change a piece on the screen, only approve it there.
 - It runs on one Mac, with no server, no account and no page for the phone.
