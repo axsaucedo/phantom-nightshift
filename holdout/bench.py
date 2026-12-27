@@ -7,7 +7,7 @@ import atexit, fcntl, hashlib, json, os, pty, re, select, shutil, signal, struct
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.abspath(os.environ.get("CONDUCTOR_BIN") or REPO + "/bin/conductor")
-PH = os.path.expanduser("~/.local/bin/ph")
+PH = os.path.realpath(shutil.which("ph") or os.path.expanduser("~/.local/bin/ph"))
 ROOT = os.path.expanduser(f"~/.ph-conductor-{os.getpid()}")
 SOCK = ROOT + "/s"
 AGENTS = ("claude", "codex", "copilot")
