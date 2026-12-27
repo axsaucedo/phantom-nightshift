@@ -56,7 +56,7 @@ make try
 
 Its window has a shell on the left and the conductor on the right. Paste the blocks of steps 3 to 17 into the shell on the left. There `conductor` and `ph` are those of the playground, with its own list and its own panes, and the shell stands in the playground's folder.
 
-Go from one pane to the other with a click of the mouse. The `C-a` keys go to your own ph and not to this one. The playground lives in `tmp/try` of your clone. It stays when you close the window, and `make try` opens it again. Step 18 ends it and deletes its folder. To do that earlier, run `docs/walkthrough/demo end` at the root of your clone.
+Go from one pane to the other with a click of the mouse. The `C-a` keys go to your own ph and not to this one. The playground lives in `tmp/try` of your clone. It stays when you close the window, and `make try` opens it again. Step 18 ends it and deletes its folder. To do that earlier, run `docs/walkthrough/demo end` at the root of your clone. `demo end` ends every process whose command line names `tmp/try` of your clone, so also an editor or a `tail -f` that you opened on a file of the playground, and every conductor that has a file open there.
 
 ![A ph window with a shell on the left and the empty screen of the conductor on the right, which says how to begin.](docs/walkthrough/02-playground.svg)
 
