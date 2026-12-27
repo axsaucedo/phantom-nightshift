@@ -95,7 +95,7 @@ The checks drive the real program from outside, in a ph daemon of their own, and
 
 On 27 December 2026 `make test` ran in a fresh clone, on a Mac under heavy load and at low priority, with ph 0.1.0 as built on 26 December:
 
-- 88 of the 89 checks of `tests/` and 121 of the 123 of `holdout/` passed. 93 of the 212 have a source that is not our own rule.
+- 88 of the 89 checks of `tests/` and 121 of the 123 of `holdout/` passed. 93 of the 212 have a source that is not our own rule. Two checks were added to `tests/` after that run, so it has 91 now.
 - `check_wide_text` in `holdout/` fails every time with this ph. It reads the cells that ph draws through ph's own `frames` request, and ph answers it in another shape than on 25 December. So that wide text does not tear the frame was not checked on that day.
 - `check_motion` measures steps of 200 ms on the screen. It fails at low priority and passed when run alone at normal priority.
 - `check_typed_before_the_question` ran into its limit of 90 seconds in the full run and passed when run alone.
