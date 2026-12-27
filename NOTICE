@@ -1,0 +1,13 @@
+phantom-conductor
+Copyright 2026 Alejandro Saucedo
+
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+No code, test data, font or model of others is in this repository. The program and its checks use only Python's standard library.
+
+What comes from others:
+
+- The colours, marks and motion in docs/look.md follow the look of phactory (https://github.com/axsaucedo/phactory), by the same author. The conductor runs inside phactory and starts its panes through the ph command.
+- The checks start GNU make, by the Free Software Foundation, as the judge of the order of work. It is run as the program that the system has, and none of it is copied.
+- The stand-ins of the checks and of the walkthrough have the names claude, codex and copilot, since the conductor starts the programs Claude Code (Anthropic), Codex (OpenAI) and GitHub Copilot CLI (GitHub) by these names. The stand-ins are small scripts of our own. This project is not part of these products and is not endorsed by their makers.
+- The pictures in docs/walkthrough/ name the font Menlo, which ships with macOS. The font itself is not in them.
