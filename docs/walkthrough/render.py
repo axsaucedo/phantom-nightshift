@@ -11,7 +11,8 @@ import bench, playground
 from terminal import Cell, Terminal
 
 DEMO = HERE + "/demo"
-CONDUCTOR = DEMO + " conductor"
+# In the shell of the playground this is its conductor, and the shell stands in its folder, as the walkthrough says.
+CONDUCTOR = "conductor"
 
 ESCAPE = re.compile(r"\x1b\[([?>=<]?)([0-9;:]*)[ -/]*([@-~])|\x1b[\]P_^].*?(?:\x1b\\|\x07)|\x1b[^\[\]P_^]|[\x00-\x1f\x7f]|[^\x00-\x1f\x7f]", re.S)
 CUT = re.compile(r"\x1b(?:\[[?>=<]?[0-9;:]*[ -/]*|[\]P_^](?:(?!\x1b\\|\x07).)*)?\Z", re.S)
@@ -105,7 +106,6 @@ def save(t, name):
 
 class Tour:
     def __init__(self, w=150, h=38):
-        self.here = playground.HERE
         self.t = Screen([DEMO], {"PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": os.path.expanduser("~"), "TERM": "xterm-256color", "COLORTERM": "truecolor", "LANG": "en_US.UTF-8"}, "/", w, h)
         self.t.see("$", "conductor add hello")
         self.rest(2)
@@ -203,7 +203,7 @@ def tour():
 
     t.shell()
     t.run("clear")
-    t.run(f"{CONDUCTOR} add {t.here}/one.json", "added sums")
+    t.run(f"{CONDUCTOR} add one.json", "added sums")
     t.run(f"{CONDUCTOR} approve", "Type yes to approve 1")
     t.shot("03-approve")
     t.run("yes", "approved sums")
@@ -220,13 +220,13 @@ def tour():
     t.approve()
     t.until({"ship": "passed"})
     t.run("clear")
-    t.run(f"""echo '[{{"id": "ship", "folder": "{t.here}", "check": "echo something else"}}]' | {CONDUCTOR} add -""", "to be approved")
+    t.run(f"""echo '[{{"id": "ship", "folder": ".", "check": "echo something else"}}]' | {CONDUCTOR} add -""", "to be approved")
     t.run(f"{CONDUCTOR} status", "not approved")
     t.shot("06-changed")
     t.run(f"{CONDUCTOR} rm ship")
 
     t.run("clear")
-    t.run(f"{CONDUCTOR} add {t.here}/night.json", "to be approved")
+    t.run(f"{CONDUCTOR} add night.json", "to be approved")
     t.run(f"{CONDUCTOR} set agents=on", "agents=on")
     t.approve()
     t.run("clear")
@@ -253,7 +253,7 @@ def tour():
 
     t.shell()
     t.run("clear")
-    t.run(f"cat {t.here}/lexer/told.txt", "You have tried this before")
+    t.run("cat lexer/told.txt", "You have tried this before")
     t.shot("12-second-try")
     t.run("clear")
     t.run(f"{CONDUCTOR} report", "long-test")
@@ -263,8 +263,8 @@ def tour():
     t.shot("14-json")
 
     t.run("clear")
-    t.run(f"{CONDUCTOR} add left -c {t.here}/spec --project demo --check 'sleep 60'", "added left")
-    t.run(f"{CONDUCTOR} add right -c {t.here}/site --project demo --check 'sleep 60'", "added right")
+    t.run(f"{CONDUCTOR} add left -c spec --project demo --check 'sleep 60'", "added left")
+    t.run(f"{CONDUCTOR} add right -c site --project demo --check 'sleep 60'", "added right")
     t.approve()
     t.until({"left": "checking"})
     t.run("clear")
@@ -280,7 +280,7 @@ def tour():
     t.approve()
     t.until({"nap": "checking"})
     t.run("clear")
-    t.run(DEMO + " ph ls", "nap-1")
+    t.run("ph ls", "nap-1")
     t.shot("16-low")
     t.run("clear")
     t.run(f"""kill -9 $({CONDUCTOR} status --json | python3 -c 'import json, sys; print(json.load(sys.stdin)["engine"]["pid"])')""", "no engine")
@@ -312,11 +312,11 @@ def tour():
     t.run(f"{CONDUCTOR} go")
 
     t.run("clear")
-    t.run(f"cp {t.here}/data/log.jsonl {t.here}/saved.jsonl")
-    t.run(f"echo rubbish >> {t.here}/data/log.jsonl")
+    t.run("cp data/log.jsonl saved.jsonl")
+    t.run("echo rubbish >> data/log.jsonl")
     t.run(f"{CONDUCTOR} status")
     t.shot("21-broken")
-    t.run(f"cp {t.here}/saved.jsonl {t.here}/data/log.jsonl")
+    t.run("cp saved.jsonl data/log.jsonl")
     t.run(f"{CONDUCTOR} status")
     subprocess.run([DEMO, "end"], check=True)
     t.t.end()

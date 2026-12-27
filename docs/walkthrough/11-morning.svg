@@ -8,6 +8,7 @@
 <rect x="154.5" y="10" width="9.4" height="20" fill="#342f43"/>
 <rect x="714.3" y="50" width="99.7" height="20" fill="#32224d"/>
 <rect x="705.3" y="90" width="641.5" height="20" fill="#32224d"/>
+<rect x="1238.1" y="750" width="117.8" height="20" fill="#3f2e0a"/>
 <text x="19.0" y="25" fill="#a870ff">φ</text>
 <text x="28.1" y="25" textLength="54.2" fill="#865acc">actory</text>
 <text x="109.3" y="25" fill="#a870ff">1</text>
@@ -260,7 +261,7 @@
 <text x="714.3" y="205" fill="#2cc67c">●</text>
 <text x="732.4" y="205" textLength="81.3" fill="#b0b0ba">long-test</text>
 <text x="867.8" y="205" textLength="54.2" fill="#2cc67c">passed</text>
-<text x="958.1" y="205" textLength="72.2" fill="#707078">took 16s</text>
+<text x="958.1" y="205" textLength="72.2" fill="#707078">took 17s</text>
 <text x="1346.4" y="205" fill="#a870ff">│</text>
 <text x="1355.5" y="205" fill="#907dff">│</text>
 <text x="10.0" y="225" fill="#58585c">│</text>
@@ -270,7 +271,7 @@
 <text x="714.3" y="225" fill="#2cc67c">●</text>
 <text x="732.4" y="225" textLength="117.4" fill="#b0b0ba">read-the-spec</text>
 <text x="867.8" y="225" textLength="54.2" fill="#2cc67c">passed</text>
-<text x="958.1" y="225" textLength="72.2" fill="#707078">took 12s</text>
+<text x="958.1" y="225" textLength="72.2" fill="#707078">took 10s</text>
 <text x="1346.4" y="225" fill="#a870ff">│</text>
 <text x="1355.5" y="225" fill="#957bff">│</text>
 <text x="10.0" y="245" fill="#58585c">│</text>
@@ -290,7 +291,7 @@
 <text x="714.3" y="265" fill="#2cc67c">●</text>
 <text x="732.4" y="265" textLength="63.2" fill="#b0b0ba">printer</text>
 <text x="867.8" y="265" textLength="54.2" fill="#2cc67c">passed</text>
-<text x="958.1" y="265" textLength="72.2" fill="#707078">took 19s</text>
+<text x="958.1" y="265" textLength="72.2" fill="#707078">took 17s</text>
 <text x="1346.4" y="265" fill="#a870ff">│</text>
 <text x="1355.5" y="265" fill="#9d76ff">│</text>
 <text x="10.0" y="285" fill="#58585c">│</text>
@@ -622,4 +623,6 @@
 <text x="1337.4" y="745" fill="#4fa2fe">─</text>
 <text x="1346.4" y="745" fill="#45a8fd">─</text>
 <text x="1355.5" y="745" fill="#2bb7fd">╯</text>
+<text x="1247.1" y="765" fill="#fbb729">▲</text>
+<text x="1265.2" y="765" textLength="81.3" fill="#fbb729">1 blocked</text>
 </svg>

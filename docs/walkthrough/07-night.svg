@@ -26,8 +26,6 @@
 <text x="380.2" y="25" fill="#fbb729">›</text>
 <text x="425.4" y="25" fill="#707078">4</text>
 <text x="443.4" y="25" textLength="36.1" fill="#b0b0ba">fuzz</text>
-<text x="506.6" y="25" fill="#707078">5</text>
-<text x="524.7" y="25" textLength="45.1" fill="#b0b0ba">links</text>
 <text x="10.0" y="45" fill="#58585c">╭</text>
 <text x="19.0" y="45" fill="#58585c">─</text>
 <text x="37.1" y="45" textLength="36.1" fill="#969696">bash</text>
@@ -232,7 +230,7 @@
 <text x="714.3" y="145" fill="#4fa3ff">◒</text>
 <text x="732.4" y="145" textLength="81.3" fill="#e6e6e6">long-test</text>
 <text x="867.8" y="145" textLength="72.2" fill="#4fa3ff">checking</text>
-<text x="958.1" y="145" textLength="54.2" fill="#707078">for 3s</text>
+<text x="958.1" y="145" textLength="54.2" fill="#707078">for 4s</text>
 <text x="1346.4" y="145" fill="#a870ff">│</text>
 <text x="1355.5" y="145" fill="#7d88fe">│</text>
 <text x="10.0" y="165" fill="#58585c">│</text>
@@ -622,7 +620,7 @@
 <text x="1346.4" y="745" fill="#45a8fd">─</text>
 <text x="1355.5" y="745" fill="#2bb7fd">╯</text>
 <text x="1147.8" y="765" fill="#fbb729">▲</text>
-<text x="1165.8" y="765" textLength="81.3" fill="#fbb729">2 blocked</text>
+<text x="1165.8" y="765" textLength="81.3" fill="#fbb729">3 blocked</text>
 <text x="1274.2" y="765" fill="#29c979">●</text>
 <text x="1292.3" y="765" textLength="54.2" fill="#29c979">1 done</text>
 </svg>

@@ -124,7 +124,7 @@
 <text x="1346.4" y="45" fill="#fbb82a">─</text>
 <text x="1355.5" y="45" fill="#fbb729">╮</text>
 <text x="10.0" y="65" fill="#50a2fe">│</text>
-<text x="19.0" y="65" textLength="659.2" fill="#e6e6e6">$ docs/walkthrough/demo</text>
+<text x="19.0" y="65" textLength="144.5" fill="#e6e6e6">$ conductor hold</text>
 <text x="678.2" y="65" fill="#50a2fe">│</text>
 <text x="687.2" y="65" fill="#fbba2c">│</text>
 <text x="696.3" y="65" fill="#543880">╭</text>
@@ -170,14 +170,14 @@
 <text x="1346.4" y="65" fill="#543880">╮</text>
 <text x="1355.5" y="65" fill="#fbba2c">│</text>
 <text x="10.0" y="85" fill="#6099fe">│</text>
-<text x="28.1" y="85" textLength="126.4" fill="#e6e6e6">conductor hold</text>
+<text x="19.0" y="85" textLength="433.4" fill="#e6e6e6">on hold: what runs finishes, nothing more starts</text>
 <text x="678.2" y="85" fill="#6099fe">│</text>
 <text x="687.2" y="85" fill="#fcbd2f">│</text>
 <text x="696.3" y="85" fill="#543880">│</text>
 <text x="1346.4" y="85" fill="#543880">│</text>
 <text x="1355.5" y="85" fill="#fcbd2f">│</text>
 <text x="10.0" y="105" fill="#6b92fe">│</text>
-<text x="19.0" y="105" textLength="433.4" fill="#e6e6e6">on hold: what runs finishes, nothing more starts</text>
+<text x="19.0" y="105" fill="#e6e6e6">$</text>
 <text x="678.2" y="105" fill="#6b92fe">│</text>
 <text x="687.2" y="105" fill="#fcbf31">│</text>
 <text x="696.3" y="105" fill="#543880">│</text>
@@ -190,7 +190,6 @@
 <text x="1346.4" y="105" fill="#543880">│</text>
 <text x="1355.5" y="105" fill="#fcbf31">│</text>
 <text x="10.0" y="125" fill="#758dfe">│</text>
-<text x="19.0" y="125" fill="#e6e6e6">$</text>
 <text x="678.2" y="125" fill="#758dfe">│</text>
 <text x="687.2" y="125" fill="#fcc234">│</text>
 <text x="696.3" y="125" fill="#543880">│</text>
@@ -245,7 +244,7 @@
 <text x="714.3" y="245" fill="#16633e">●</text>
 <text x="732.4" y="245" textLength="81.3" fill="#58585d">long-test</text>
 <text x="867.8" y="245" textLength="54.2" fill="#16633e">passed</text>
-<text x="958.1" y="245" textLength="72.2" fill="#38383c">took 16s</text>
+<text x="958.1" y="245" textLength="72.2" fill="#38383c">took 17s</text>
 <text x="1346.4" y="245" fill="#543880">│</text>
 <text x="1355.5" y="245" fill="#fecf41">│</text>
 <text x="10.0" y="265" fill="#9d76ff">│</text>
@@ -255,7 +254,7 @@
 <text x="714.3" y="265" fill="#16633e">●</text>
 <text x="732.4" y="265" textLength="117.4" fill="#58585d">read-the-spec</text>
 <text x="867.8" y="265" textLength="54.2" fill="#16633e">passed</text>
-<text x="958.1" y="265" textLength="72.2" fill="#38383c">took 12s</text>
+<text x="958.1" y="265" textLength="72.2" fill="#38383c">took 10s</text>
 <text x="1346.4" y="265" fill="#543880">│</text>
 <text x="1355.5" y="265" fill="#fed143">│</text>
 <text x="10.0" y="285" fill="#a074ff">│</text>
@@ -275,7 +274,7 @@
 <text x="714.3" y="305" fill="#16633e">●</text>
 <text x="732.4" y="305" textLength="63.2" fill="#58585d">printer</text>
 <text x="867.8" y="305" textLength="54.2" fill="#16633e">passed</text>
-<text x="958.1" y="305" textLength="72.2" fill="#38383c">took 19s</text>
+<text x="958.1" y="305" textLength="72.2" fill="#38383c">took 17s</text>
 <text x="1346.4" y="305" fill="#543880">│</text>
 <text x="1355.5" y="305" fill="#ffd446">│</text>
 <text x="10.0" y="325" fill="#a572ff">│</text>
@@ -295,7 +294,7 @@
 <text x="714.3" y="345" fill="#16633e">●</text>
 <text x="732.4" y="345" textLength="36.1" fill="#58585d">left</text>
 <text x="867.8" y="345" textLength="54.2" fill="#16633e">passed</text>
-<text x="958.1" y="345" textLength="90.3" fill="#38383c">took 1m00s</text>
+<text x="958.1" y="345" textLength="90.3" fill="#38383c">took 1m01s</text>
 <text x="1346.4" y="345" fill="#543880">│</text>
 <text x="1355.5" y="345" fill="#ffd547">│</text>
 <text x="10.0" y="365" fill="#a770ff">│</text>
