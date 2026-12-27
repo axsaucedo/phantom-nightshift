@@ -13,7 +13,7 @@ WORDS = {(230, 230, 230), (176, 176, 186), (150, 150, 150), (112, 112, 120)}
 NEON, DEEP, CHOSEN = (184, 44, 255), (55, 13, 77), (50, 34, 77)
 LONG = "--since", "300000h"  # the planted runs are of 2001
 # Joined emoji, a heart with a variation selector, a skin tone, text that turns around or cannot be seen, and what a terminal acts on.
-HOSTILE = "\x1b[31mred\x1b]0;t\x07 \r\x9b2J \u202eback \u200b \U0001f468\u200d\U0001f469 ❤\ufe0f \U0001f44d\U0001f3fd e\u0301 漢字 end"
+HOSTILE = "\x1b[31mred\x1b]0;t\x07 \r\x9b2J \u202eback \u200b \U0001f468\u200d\U0001f469 \u2764\ufe0f \U0001f44d\U0001f3fd e\u0301 漢字 end"
 
 
 def places():

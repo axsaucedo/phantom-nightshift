@@ -362,9 +362,9 @@ def check_hostile_text_in_ph():
         return "\n".join(rows)
     first = right()
     assert r"\x1b[31mred\x1b]0;t\x07 \r\x9b2J \u202eback" in first and "…" in first, first
-    put(here, pieces={"a": {"state": "failed", "why": "❤\ufe0f " + HOSTILE}, "b": {"state": "asking", "why": "x"}})
+    put(here, pieces={"a": {"state": "failed", "why": "\u2764\ufe0f " + HOSTILE}, "b": {"state": "asking", "why": "x"}})
     bench.wait_for(lambda: re.search("a +failed", read()))
-    assert r"❤\ufe0f" in right()
+    assert "\u2764\\ufe0f" in right()
 
 
 def check_motion():
