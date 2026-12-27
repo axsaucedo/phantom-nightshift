@@ -1,5 +1,9 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup run try look test own holdout night lint count
+.PHONY: help setup run try look test own holdout night lint count clean install start serve tests
+
+install: setup
+start serve: run
+tests: test
 
 help: ## list the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -36,3 +40,8 @@ lint: ## forbidden dependencies, dashes and quotes, files that do not compile
 
 count: ## commits and lines of the product, its checks and the records
 	@python3 tests/count.py
+
+clean: ## end the playground and remove what make look, make try and Python left in the clone
+	@test ! -e tmp/try || python3 tests/playground.py end
+	@rm -rf tmp/look tmp/shot.svg
+	@find . -name __pycache__ -prune -exec rm -rf {} +
