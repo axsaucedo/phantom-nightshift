@@ -6,7 +6,7 @@
     bench.wait_for(lambda: "end a" in ...)                 a condition, never a short sleep
     bench.panes(), bench.marks(FILE), bench.processes(TEXT)
 
-All of it is in ROOT, which goes away at the end. After each check the runner calls tidy().
+All of it is in ROOT, which goes away at the end. After each check the runner calls tidy(). ROOT has a mark file that install() writes: a folder without it is not ours, and nothing in it is started, killed or deleted.
 """
 import atexit, itertools, json, os, pty, select, shutil, signal, subprocess, sys, termios, time
 
@@ -15,6 +15,7 @@ CONDUCTOR = os.path.abspath(os.environ.get("CONDUCTOR_BIN") or os.path.dirname(T
 PH = os.path.realpath(shutil.which("ph") or os.path.expanduser("~/.local/bin/ph"))
 # The playground has a folder that stays, so that it can be reached from any shell.
 ROOT = os.environ.get("BENCH_ROOT") or os.path.realpath(os.path.expanduser("~")) + f"/.ph-conductor-{os.getpid()}"
+MARK = ROOT + "/.bench"
 MAIN = ROOT + "/ph"  # the folder of the daemon that the whole run shares; a daemon is named by its folder
 AGENTS = ("claude", "codex", "copilot")
 LIMIT = 120  # seconds; the machine is shared and slow, so only a hang should reach it
@@ -37,8 +38,16 @@ def env(home=MAIN, **more):
     return e
 
 
+def ours():
+    """The safety rule of the end: BENCH_ROOT may name any folder, and we kill by its name and delete it."""
+    if os.path.exists(ROOT) and not os.path.exists(MARK):
+        raise RuntimeError(f"{ROOT} is not a folder that the bench made, so nothing in it is started, killed or deleted")
+
+
 def install():
-    os.makedirs(ROOT + "/bin", mode=0o700)
+    os.makedirs(ROOT, mode=0o700)  # fails if it is there: the mark goes only into a folder that we made
+    open(MARK, "w").close()
+    os.mkdir(ROOT + "/bin", 0o700)
     os.symlink(PH, ROOT + "/bin/ph")
     os.symlink(os.path.realpath(sys.executable), ROOT + "/bin/python3")
     with open(ROOT + "/bin/caffeinate", "w") as f:
@@ -55,6 +64,7 @@ def install():
 
 def place():
     """A new folder. The conductor of a check has its data in 'data' in it."""
+    ours()
     if not os.path.exists(ROOT):
         install()
     d = f"{ROOT}/c{next(count)}"
@@ -76,6 +86,7 @@ def wait_for(condition, limit=LIMIT, what="the condition"):
 # ph
 
 def start(home=MAIN, restore=False):
+    ours()
     if not os.path.exists(ROOT):
         install()
     for d in ("stores", "claude", "codex"):
@@ -204,6 +215,7 @@ def leftovers():
 
 
 def end_all(keep=()):
+    ours()
     def left():
         found = leftovers() - set(keep)
         for pid in found:
@@ -217,6 +229,7 @@ def end_all(keep=()):
 
 def tidy():
     """After each check: ends what it left and closes its panes, so that the next may use the same names."""
+    ours()
     for home in [h for h in daemons if h != MAIN]:
         daemons.pop(home).kill()
     if not os.path.exists(ROOT):
@@ -232,6 +245,7 @@ def tidy():
 
 def stop():
     """Ends everything of ours and removes the folder. The bench can be used again after it."""
+    ours()
     if os.path.exists(ROOT):
         for d in daemons.values():
             d.kill()

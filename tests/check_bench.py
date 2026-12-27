@@ -88,6 +88,29 @@ def check_nothing_is_left():
         assert not bench.processes(root) and not os.path.exists(root), (how, bench.processes(root))
 
 
+def check_foreign_root():
+    """Intent 0. Source: processes. A BENCH_ROOT that the bench did not make is refused: nothing that names it is killed, and it is not deleted."""
+    root = bench.place() + "/foreign"
+    os.makedirs(root)
+    open(root + "/kept", "w").close()
+    other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)", root + "/x"])
+    program = """if True:
+        import bench
+        for use in bench.place, bench.start, bench.install, bench.tidy, bench.stop:
+            try:
+                use()
+            except (RuntimeError, FileExistsError) as e:
+                print(use.__name__, e, flush=True)"""
+    try:
+        p = subprocess.run([sys.executable, "-c", program], cwd=bench.TESTS, env=dict(os.environ, BENCH_ROOT=root), capture_output=True, text=True)
+        assert [l.split()[0] for l in p.stdout.splitlines()] == ["place", "start", "install", "tidy", "stop"], p
+        assert "is not a folder that the bench made" in p.stdout, p
+        assert other.poll() is None and os.listdir(root) == ["kept"], (other.poll(), os.listdir(root))
+    finally:
+        other.kill()
+        other.wait()
+
+
 def check_running_a_program():
     """Intent 0. Source: exit status. A small script in place of the conductor is run plainly and at a terminal, and what it leaves behind is ended."""
     here, real = bench.place(), bench.CONDUCTOR
