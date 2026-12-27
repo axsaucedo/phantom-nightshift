@@ -24,7 +24,6 @@ FINE = {
     "conductor/other.py": "",
     "tests/ok.py": "import subprocess, ok2\nsubprocess.run(['make', '-k'])\nok2.conductor('add', '--agent', 'claude')\n",
     "tests/ok2.py": "",
-    "the research page": f"one {chr(0x2014)} two\n",
 }
 
 

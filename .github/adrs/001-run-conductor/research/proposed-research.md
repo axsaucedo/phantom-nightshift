@@ -1,6 +1,6 @@
 # Proposed research
 
-Written 2026-12-24 by the orchestrator. The research page (the research page) is the desk research. This says which of its claims the build would rest on, and the spike that checks each.
+Written 2026-12-24 by the orchestrator. The research page is the desk research that came before and is not in this repository. This says which of its claims the build would rest on, and the spike that checks each.
 
 ## The question
 

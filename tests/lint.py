@@ -62,7 +62,7 @@ def main():
             continue
         lines, product, check = text.splitlines(), name.parts[0] in PRODUCT, name.parts[0] in CHECKS
         for i, line in enumerate(lines, 1):
-            if SIGNS.search(line) and name.name != "the research page":
+            if SIGNS.search(line):
                 found.append((name, i, "has an em-dash or a curly quote"))
             if check and re.search(r"\bph[.]sock\b", line):
                 found.append((name, i, "names the socket of the owner's ph"))
