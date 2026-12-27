@@ -8,6 +8,8 @@ A conductor for a night of coding agents. `conductor` is a program in a pane of 
 
 **One known fault, found by reading the code and not yet played through:** when an agent ends its turn while a test or a helper of its own still runs behind it, ph shows the pane as done. The conductor takes two seconds of done for the end of the piece, stops the agent and its process group, and runs the check. So an agent that waits for a long test would be ended in the middle. It also adds no sandbox and no limit on money: each agent runs as you.
 
+**A second one, also found by reading:** after a failed check, or in a question, an agent whose last screen holds "limit reached" in any form, such as "rate limit reached" or "recursion limit reached", counts as having hit the limit of your plan. Then nothing starts for an hour, and one piece can do that six times.
+
 ## What you need
 
 - macOS. It was built and tested on macOS 27 on Apple silicon only.
