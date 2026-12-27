@@ -25,7 +25,7 @@ daemons, count = {}, itertools.count(1)
 def env(home=MAIN, **more):
     """The environment for all that we start. It is built from nothing, so nothing of the owner's leaks in."""
     e = dict(PH_SOCK=home + "/s", PH_DIR=home, PH_STORES=home + "/stores", PH_DEFAULT_CMD="/bin/sh", SHELL="/bin/sh", PH_BIN=PH,
-             PH_AWAKE_DRY=home + "/awake", PH_POWER_FILE=home + "/power", PH_NOTIFY_DRY="1", PH_NOTIFY_HELPER="/usr/bin/true",
+             PH_AWAKE_DRY=home + "/awake", PH_POWER_FILE=home + "/power", PH_NOTIFY_DRY="1", PH_NOTIFY_HELPER="/usr/bin/true", PH_NO_PHANTOM="1",
              HOME=home, TMPDIR=home, CLAUDE_CONFIG_DIR=home + "/claude", CODEX_HOME=home + "/codex",
              PATH=ROOT + "/bin:/usr/bin:/bin:/usr/sbin:/sbin", TERM="xterm-256color", LANG="en_US.UTF-8")
     e.update(more)

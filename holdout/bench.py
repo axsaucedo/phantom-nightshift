@@ -22,7 +22,7 @@ def env(**more):
     """From nothing, so that nothing of the owner's leaks in. The assert is the safety rule: no socket but our own."""
     e = dict(PH_SOCK=SOCK, PH_DIR=ROOT, PH_DEFAULT_CMD="/bin/sh", SHELL="/bin/sh", HOME=ROOT + "/home", TMPDIR=ROOT + "/tmp",
              PATH=ROOT + "/bin:/usr/bin:/bin:/usr/sbin:/sbin", CLAUDE_CONFIG_DIR=ROOT + "/claude", CODEX_HOME=ROOT + "/codex",
-             PH_STORES=ROOT + "/stores", PH_AWAKE_DRY=ROOT + "/awake", PH_POWER_FILE=ROOT + "/power", PH_NOTIFY_DRY="1",
+             PH_STORES=ROOT + "/stores", PH_AWAKE_DRY=ROOT + "/awake", PH_POWER_FILE=ROOT + "/power", PH_NOTIFY_DRY="1", PH_NO_PHANTOM="1",
              PH_NOTIFY_HELPER="/usr/bin/true", TERM="xterm-256color", LANG="en_US.UTF-8", CONDUCTOR_TICK=str(TICK))
     e.update(EXTRA, **more)
     assert e["PH_SOCK"] == SOCK and SOCK.startswith(os.path.expanduser("~/.ph-conductor-")) and len(SOCK) < 104

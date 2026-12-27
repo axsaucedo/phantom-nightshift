@@ -74,7 +74,7 @@ class Client:
     def cells(self, name):
         """The cells of a pane in front, as ph draws them. A blank and the second half of a wide character are empty."""
         p, grids = raw(name), json.loads(request(op="frames")["text"])
-        return [r[p["x"]:p["x"] + p["term_w"]] for r in grids[0][p["y"]:p["y"] + p["term_h"]]] if p and grids else []
+        return [r[p["x"]:p["x"] + p["term_w"]] for r in grids[0]["cells"][p["y"]:p["y"] + p["term_h"]]] if p and grids else []
 
 
 class Screen:
