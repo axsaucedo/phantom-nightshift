@@ -4,7 +4,7 @@ A conductor for a night of coding agents. `conductor` is a program in a pane of 
 
 ![A film of a night in the playground: seven pieces are put in the list and approved, the engine starts three at once, one asks a question and gets its answer, one fails its check so that only the piece that waits for it is left out, and the report says what happened.](docs/film.svg)
 
-**This is an experiment, and it is not developed further.** No real agent has run under it. Every check and every picture uses stand-ins that have the names of the agents and do what a small script says. How Claude Code, Codex and Copilot CLI behave under it is not known.
+**No real agent has run under it yet.** Every check and every picture uses stand-ins that have the names of the agents and do what a small script says. How Claude Code, Codex and Copilot CLI behave under it is not known.
 
 **One known fault, found by reading the code and not yet played through:** when an agent ends its turn while a test or a helper of its own still runs behind it, ph shows the pane as done. The conductor takes two seconds of done for the end of the piece, stops the agent and its process group, and runs the check. So an agent that waits for a long test would be ended in the middle. It also adds no sandbox and no limit on money: each agent runs as you.
 
