@@ -16,7 +16,7 @@ State of the runs: the first full run had 2 failures. Both were wrong expectatio
 ## What held
 
 1. **Text.** `ph read` gives back the rows that were drawn: Chinese and Japanese, a combining accent, single emoji, box lines, lines cut at the edge. The whole screen was right after each of 120 random keys. It has no colours. The socket request `redraw` has them, and the reversed row too.
-2. **TERM and Python.** ph sets `xterm-256color`, and that works, arrows included, with all three Pythons here: pyenv 3.13.6 (the first `python3` on the path), `/usr/bin/python3` 3.9.6 and Homebrew 3.14.8. `tmux-256color` and `screen-256color` work as well. curses needs nothing that ph lacks.
+2. **TERM and Python.** ph sets `xterm-256color`, and that works, arrows included, with all three Pythons that were tried: 3.13.6, 3.9.6 and 3.14.8. `tmux-256color` and `screen-256color` work as well. curses needs nothing that ph lacks.
 3. **Size.** 40x10, 200x60 and five sizes between are right after a `ui-size` request, and so is a split moved with `ph resize`. It lives through 10x3, 4x2 and 3x1.
 4. **Asking.** The `ESC ] 7501` line, written straight to the terminal after a refresh, leaves the screen whole. `ph ls --json` shows blocked, question and the words, with an umlaut. `clear` gives `none`, `idle` gives `idle`, and both take the words away. Ending the program takes the pane and its question away.
 5. **Going to a pane.** `ph focus` from inside moves the focus, and `ph ls --json` shows it. The app goes on drawing behind the other tab and is right when it comes back, also in an attached client's window. For a pane that is gone ph says `no such pane` and nothing moves.
