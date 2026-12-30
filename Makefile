@@ -72,10 +72,10 @@ all-%:
 	@begun=$$(date +%s); $(PY) $(RUN) > tmp/all/$*.log 2>&1; code=$$?; echo $$code > tmp/all/$*.code; echo "$*: exit code $$code, $$(($$(date +%s) - begun)) s"; \
 	[ $$code = 0 ] || { grep -A4 -E '^(FAIL|--- |WRONG|Traceback)|WRONG' tmp/all/$*.log | head -40; false; }
 
-# ruff reads the checks and docs/. Not holdout/, which somebody else writes, and not yet conductor/, which has 1 unused import.
+# ruff reads all but holdout/, which somebody else writes.
 lint: ## forbidden dependencies, dashes and quotes, unused names, files that do not compile
 	@command -v ruff > /dev/null || { echo "make lint needs ruff, which reads the Python"; exit 1; }
-	@ruff check --quiet --isolated --no-cache --select F,E9 tests docs
+	@ruff check --quiet --isolated --no-cache --select F,E9 conductor tests docs
 	@python3 tests/lint.py
 
 count: ## commits and lines of the product, its checks and the records
