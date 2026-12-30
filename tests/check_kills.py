@@ -55,6 +55,22 @@ def check_kill_program():
     assert (ends(here, "a"), ends(here, "b"), ends(here, "c")) == (["failed", "passed"], ["failed", "failed"], ["failed"]) and "-9" in status(here)[1]["c"]["why"]
 
 
+def check_told_after_a_cut_off():
+    """Intent 8. Source: processes. The check of the first try said no and the second try was cut off: the third is still told what the check said."""
+    here = bench.place()
+    give(here, agent("a", "told brief", "mark begin a", "state working", "wait go", "exit", check="test -e go || { echo the second part is missing; exit 1; }"), tries=2)
+    night.engine(here)
+    bench.wait_for(lambda: begun(here, "a"))
+    assert "the second part is missing" not in open(here + "/a/brief").read()
+    night.kill(begun(here, "a")[0])
+    bench.wait_for(lambda: len(begun(here, "a")) == 2)
+    night.kill(night.wrapper(here, "a", 2))
+    bench.wait_for(lambda: len(begun(here, "a")) == 3)
+    assert "the second part is missing" in open(here + "/a/brief").read()
+    night.hold(here, "a/go")
+    assert wait_end(here) == {"a": "passed"} and ends(here, "a") == ["failed", "cut-off", "passed"]
+
+
 def check_kill_ph():
     """Intent 8. Source: ph. SIGKILL of ph, which comes back with its panes: the agent is ended and judged, nothing begins beside it, the status names the problem while ph is away."""
     here, home = bench.place(), bench.second()
