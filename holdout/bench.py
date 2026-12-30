@@ -3,7 +3,7 @@
 It shares nothing with tests/, so that a mistake there does not hide here. The judge is what really ran: each
 stand-in and each check leaves a file in ROOT/ran, and the process list and the panes are looked at too.
 """
-import atexit, fcntl, hashlib, json, os, pty, re, select, shutil, signal, struct, subprocess, sys, termios, time
+import atexit, fcntl, hashlib, json, os, pty, re, select, shutil, signal, struct, subprocess, sys, termios, time, traceback
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.abspath(os.environ.get("CONDUCTOR_BIN") or REPO + "/bin/conductor")
@@ -14,8 +14,11 @@ AGENTS = ("claude", "codex", "copilot")
 TICK = 0.2
 LONG = 90  # seconds; the machine is overloaded, so only a hang should reach it
 EXTRA = {}  # run.py puts the planted fault here
+GRACE = 10  # seconds in which what is about to end may do so, before it counts as left over
 daemon = None
 worlds = 0
+known = {}  # {pid: start time} of what our ph and we have started, and what that has started
+named = set()  # (pid, start time) of what was left over and is said already
 
 
 def env(**more):
@@ -93,6 +96,7 @@ def up(restore=False):
 
 def down(how):
     """Ends our daemon, by a signal or by kill-server."""
+    learn()  # what runs in its panes has no parent that we know after this
     ph("kill-server", ok=False) if how == "kill-server" else os.kill(daemon.pid, how)
     daemon.wait(LONG)
 
@@ -108,33 +112,83 @@ def processes():
     return [(int(r[0]), r[1]) for r in (l.split(None, 1) for l in out.splitlines()) if len(r) > 1 and r[0].isdigit()]
 
 
-def kill_ours(folder):
-    """Ends processes that name our folder in their command line. Nothing else is ever killed."""
-    keep = (os.getpid(), daemon.pid if daemon else 0)
-    for _ in range(20):
-        left = [p for p, c in processes() if folder + "/" in c and p not in keep]
-        if not left:
-            return
-        for p in left:
-            try:
-                os.kill(p, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+def ps(*args):
+    # The start time is compared, so its words may not depend on the language.
+    p = subprocess.Popen(["/bin/ps", *args], env={**os.environ, "LC_ALL": "C"}, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace")
+    return p.pid, p.communicate()[0].splitlines()
+
+
+def table():
+    """{pid: (parent, group, terminal, start time, command)}, without ps itself and without what has ended and waits for its parent."""
+    own, lines = ps("-axwwo", "pid=,ppid=,pgid=,tty=,stat=,lstart=,command=")
+    rows = (l.split(None, 10) for l in lines)
+    return {int(r[0]): (int(r[1]), int(r[2]), r[3], " ".join(r[5:10]), r[10]) for r in rows if len(r) == 11 and r[4][0] != "Z" and int(r[0]) != own}
+
+
+def learn(*roots):
+    """Notes what runs in the panes of our ph and all that it has started, seen by the parent or the group while that lives. With roots also what these have started. Gives the ids of all that we know and that still run."""
+    rows, me = table(), os.getpid()
+    server = daemon.pid if daemon and daemon.poll() is None else 0  # not yet asked for its end, its number cannot belong to a stranger
+    ours = {pid for pid, born in known.items() if pid in rows and rows[pid][3] == born}
+    start = {server, *roots} - {0}
+    # Of what our ph starts only the panes, which have a terminal.
+    while new := {pid for pid, (parent, group, terminal, *_) in rows.items() if pid not in ours | start | {me}
+                  and (parent in ours | start and (parent != server or terminal != "??") or group in ours)}:
+        ours |= new
+    known.update((pid, rows[pid][3]) for pid in ours)
+    return ours
+
+
+def end_ours(folder, *roots):
+    """Ends all that we know by its id, and looks at its start time right before, for its number may belong to a stranger by now.
+
+    Gives what still names the folder then. It is not stopped: a name in a command line is no proof that we have started it."""
+    keep, end = {os.getpid(), daemon.pid if daemon else 0}, time.time() + GRACE
+
+    def gone():
+        left = learn(*roots)
+        for pid in left:
+            if [" ".join(l.split()) for l in ps("-o", "lstart=", "-p", str(pid))[1]] == [known[pid]]:
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass  # it has just ended, or it is a ps, which runs as root and ends by itself
+        return not left
+    while True:
+        until("the end of our processes", gone)
+        left = {(pid, born): c for pid, (*_, born, c) in table().items() if folder + "/" in c and pid not in keep and (pid, born) not in named}
+        if not left or time.time() > end:
+            named.update(left)
+            return "; ".join(f"{pid} {c}" for (pid, _), c in left.items())
         time.sleep(0.2)
 
 
 def clean():
     global daemon
+    left = ""
     if daemon:
+        learn(os.getpid())  # while our ph still lives, for what runs in its panes
         if daemon.poll() is None:
             daemon.kill()
         daemon.wait()
         daemon = None
-        kill_ours(ROOT)
+        left = end_ours(ROOT, os.getpid())
     shutil.rmtree(ROOT, ignore_errors=True)
+    if left:
+        raise RuntimeError("left over at the end, and not stopped: " + left)
 
 
-atexit.register(clean)
+def at_exit():
+    try:
+        clean()
+    except Exception:
+        # Python prints an error of this place and ends with 0 all the same.
+        traceback.print_exc()
+        sys.stdout.flush()
+        os._exit(1)
+
+
+atexit.register(at_exit)
 for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
     signal.signal(s, lambda *_: sys.exit(1))
 
@@ -174,11 +228,15 @@ class World:
     def __enter__(self):
         return self
 
-    def __exit__(self, *_):
+    def __exit__(self, kind=None, error=None, *_):
+        learn()
         self.end_engine()
+        learn()  # what the engine began last
         for p in panes():
             ph("close", p, ok=False)
-        kill_ours(self.dir)
+        left = end_ours(self.dir)
+        if left:
+            raise RuntimeError(f"{error or 'the check was right'}, but left over, and not stopped: {left}") from error
 
     # the list
 

@@ -24,6 +24,18 @@ def check_done_is_not_passed():
     assert starts["b", 1] > starts["a", 2] and not bench.panes() and not night.ours(here)
 
 
+def check_brief_that_is_a_list():
+    """Intent 5. Source: own rule. A brief that begins with '-', as a list does: the last argument of the agent begins with a line break and then has the brief unchanged, also in the second try."""
+    here = bench.place()
+    a = agent("a", "- the first point", "told brief", "mark begin a", "- the last point", "exit", check="n=$(grep -c begin marks); cp brief brief-$n; test $n -ge 2")
+    give(here, a)
+    night.engine(here)
+    assert wait_end(here) == {"a": "passed"} and ends(here, "a") == ["failed", "passed"]
+    first, second = (open(f"{here}/a/brief-{n}").read() for n in (1, 2))
+    assert first == "\n" + a["brief"] and second.startswith(first + "\n\nYou have tried this before"), (first, second)
+    assert status(here)[1]["a"]["brief"] == a["brief"]
+
+
 def check_question():
     """Intent 7. Source: ph. A question shows with ph's words, lets one other piece start and not two, takes no time from the limit, and goes on when it is answered with ph send."""
     here = bench.place()
@@ -76,6 +88,7 @@ def check_ways_to_be_done():
     assert set(wait_end(here).values()) == {"passed"}, night.log(here, "end")
     assert all(len(begun(here, id)) == 1 for id in [*ways, "f", "n"])
     assert len(bench.processes(f"far {here}")) == 1
+    bench.own(here + "/f/children")  # it was meant to live on, so the check ends it
     # Idle without work before it is an agent that waits for its first word: only its time ends it.
     [n] = [e["t"] - s["t"] for s in night.log(here, "start") for e in night.log(here, "end") if s["id"] == e["id"] == "n"]
     assert n >= 6, n
@@ -357,16 +370,14 @@ def check_pause_before_fresh():
     night.engine(here, **path)
     bench.wait_for(lambda: os.path.exists(here + "/x/incheck"))
     typed(here, "set", "all=2")
-    night.reached(here, "before-z-1")
+    call = night.reached(here, "before-z-1")
     night.hold(here, "x/go")
     # Not only its end: as long as its wrapper is there the check counts as running, and a look then has not seen the words.
     bench.wait_for(lambda: os.path.exists(here + "/data/runs/x/1/check/exit") and not night.wrapper(here, "x", 1, "check"))
     # The engine hangs in its call for z. The call dies, so the next look is the first one that sees the end of x, and z has not begun. If that look opens z, it is held until z has begun.
     night.hold(here, "after-z-1")
-    held = [pid for pid, (_, c) in bench.processes(here + "/gate/ph new -n z-1").items()]
-    assert held
-    for pid in held:
-        os.kill(pid, 9)
+    bench.learn()
+    bench.send(call)
     night.release(here, "before-z-1")
     bench.wait_for(lambda: begun(here, "z") or night.log(here, "pause") and ends(here, "z"))
     time.sleep(2)  # nothing to wait for: only time can show what does not happen

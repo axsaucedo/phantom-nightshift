@@ -135,7 +135,8 @@ while True:
             continue
         elif what == "wrapper":
             try:
-                os.kill(r.choice(list(wrappers)), signal.SIGKILL)
+                bench.learn()
+                bench.send(r.choice(list(wrappers)))
             except ProcessLookupError:
                 continue
         else:
@@ -164,7 +165,7 @@ report = json.loads(do("report", "--json"))
 want(len(report["runs"]) == len(starts), "the runs of the report", len(report["runs"]), len(starts))
 want(abs(report["busy"] + report["idle_with_work"] + report["idle_empty"] - (report["until"] - report["since"])) < 0.01, "the sums of the report", report["busy"])
 print(do("report").splitlines()[0])
-os.kill(pid, signal.SIGTERM)
+night.kill(pid, signal.SIGTERM)
 say(json.dumps({"minutes": round((time.time() - began) / 60, 1), "pieces": MANY, "starts": len(starts), "ends": dict(collections.Counter(l["result"] for l in ends)),
                 "most at once": most, **notes, "make": {"failed": len(theirs["failed"]), "left out": len(theirs["left_out"])}, "wrong": len(wrong)}))
 sys.exit(bool(wrong))

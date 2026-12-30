@@ -42,7 +42,7 @@ The checks are written against this page and not against the code. When the two 
 
 An unknown key is refused, and so are a `model`, `args` or a `brief` without an agent: a forgotten `--agent` would else pass by its check alone. Without an agent `agent`, `model` and `brief` are null. An id may stand in one file only once. Adding an id again replaces the piece in its place, not approved and not begun, unless it runs.
 
-The agent is started as `NAME --model MODEL ARGS... BRIEF`, found on the `PATH` that ph's panes have. It is the foreground group of its terminal, so what is typed into the pane reaches it. The wrapper gets all paths in its command, since the panes of ph do not have `CONDUCTOR_DIR`. The check gets the same environment, and nothing to read on its stdin: nobody is there at night to type.
+The agent is started as `NAME --model MODEL ARGS... BRIEF`, found on the `PATH` that ph's panes have. It is the foreground group of its terminal, so what is typed into the pane reaches it. A brief that begins with - is passed with a line break before it, so that the agent reads all of it as text. The wrapper gets all paths in its command, since the panes of ph do not have `CONDUCTOR_DIR`. The check gets the same environment, and nothing to read on its stdin: nobody is there at night to type.
 
 ## What may start
 

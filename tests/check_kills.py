@@ -146,7 +146,8 @@ def into(here, gap, path):
         bench.wait_for(lambda: begun(here, "a"))
     elif which == "ending":
         bench.wait_for(lambda: begun(here, "a"))
-        os.kill(night.wrapper(here, "a"), signal.SIGHUP)
+        bench.learn()
+        bench.send(night.wrapper(here, "a"), signal.SIGHUP)
     else:
         bench.wait_for(lambda: any(m[1] == "check" for m in bench.marks(here + "/a/marks")))
         if which == "judged":
@@ -303,7 +304,8 @@ def check_random_kills():
                 pid = night.engine(here)
             elif wrappers:
                 try:
-                    os.kill(r.choice(wrappers), signal.SIGKILL)
+                    bench.learn()
+                    bench.send(r.choice(wrappers))
                 except ProcessLookupError:
                     continue
             kills += 1
@@ -349,10 +351,12 @@ def check_terminated_as_ph_ends():
     give(here, {"id": "a", "check": "true"})
     night.hold(here, "before-a-1-check")
     pid = night.engine(here, **path)
-    night.reached(here, "before-a-1-check")
-    [call] = [p for p, (_, c) in bench.processes(here + "/gate/ph new").items() if os.getpgid(p) == p]
+    call = night.reached(here, "before-a-1-check")
+    assert os.getpgid(call) == call
     os.kill(pid, signal.SIGSTOP)
     os.kill(pid, signal.SIGTERM)
+    bench.learn()
+    bench.send(call, 0)  # it is still ours, and so is its group
     os.killpg(call, signal.SIGKILL)
     bench.wait_for(lambda: subprocess.run(["/bin/ps", "-o", "stat=", "-p", str(call)], capture_output=True, text=True).stdout.startswith("Z"))
     os.kill(pid, signal.SIGCONT)
