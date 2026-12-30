@@ -99,7 +99,9 @@ def alive(pid):
 
 
 def kill(pid, how=signal.SIGKILL):
-    os.kill(pid, how)
+    """Only what the bench knows as its own, however the check has found the id."""
+    bench.learn()
+    bench.send(pid, how)
     bench.wait_for(lambda: not alive(pid), what=f"the end of {pid}")
 
 
@@ -120,9 +122,9 @@ def quiet(here, seconds=2):
 
 
 def gate(here):
-    """The PATH with a 'ph' in front of the real one that can be held. While the file before-NAME is there, 'ph new' of that pane waits before it asks ph; with after-NAME, when ph has done it; with inside-NAME the pane is there and waits before its program. before-ls holds the first look after a start was written. It then makes at-..."""
+    """The PATH with a 'ph' in front of the real one that can be held. While the file before-NAME is there, 'ph new' of that pane waits before it asks ph; with after-NAME, when ph has done it; with inside-NAME the pane is there and waits before its program. before-ls holds the first look after a start was written. It then makes at-..., with its process id in it for a pane."""
     os.makedirs(here + "/gate")
-    wait = lambda which: f'[ ! -e "{here}/{which}-$name" ] || {{ touch "{here}/at-{which}-$name"; while [ -e "{here}/{which}-$name" ]; do sleep 0.05; done; }}\n'
+    wait = lambda which: f'[ ! -e "{here}/{which}-$name" ] || {{ echo $$ > "{here}/at.$$"; mv "{here}/at.$$" "{here}/at-{which}-$name"; while [ -e "{here}/{which}-$name" ]; do sleep 0.05; done; }}\n'
     with open(here + "/gate/inside", "w") as f:
         f.write("#!/bin/sh\nname=$1; shift\n" + wait("inside") + 'exec "$@"\n')
     with open(here + "/gate/ph", "w") as f:
@@ -144,7 +146,10 @@ def hold(here, which):
 
 
 def reached(here, which):
+    """Waits until something is held there, and gives its process id, or 0 for before-ls."""
     bench.wait_for(lambda: os.path.exists(f"{here}/at-{which}"), what=f"at {which}")
+    with open(f"{here}/at-{which}") as f:
+        return int(f.read() or 0)
 
 
 def release(here, which):

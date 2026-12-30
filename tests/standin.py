@@ -15,7 +15,7 @@ told FILE                     write the whole brief to FILE
 exit [CODE]
 stay                          stay open until something ends it
 ignore-hup                    a hangup does not end it
-child [TEXT]                  leave a sleeping child in its group; its command line has TEXT and the folder
+child [TEXT]                  leave a sleeping child in its group; its command line has TEXT and the folder, and 'child TEXT PID' is appended to the file 'children'
 detach-child [TEXT]           the same, in a session of its own
 """
 import base64, fcntl, os, signal, subprocess, sys, time
@@ -73,9 +73,11 @@ def step(word, rest):
     elif word == "ignore-hup":
         signal.signal(signal.SIGHUP, signal.SIG_IGN)
     elif word in ("child", "detach-child"):
-        # Its name for ps is ours to choose, so a check and the bench can find it.
-        subprocess.Popen([f"{rest or 'child'} {os.getcwd()}", str(LONG)], executable="/bin/sleep", start_new_session=word == "detach-child",
+        # Its name for ps is ours to choose, so a check can find it. Who wants to end it takes the id that we write down.
+        child = subprocess.Popen([f"{rest or 'child'} {os.getcwd()}", str(LONG)], executable="/bin/sleep", start_new_session=word == "detach-child",
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        with open("children", "a") as f:
+            f.write(f"child {rest or 'child'} {child.pid}\n")
 
 
 for line in sys.argv[-1].splitlines():

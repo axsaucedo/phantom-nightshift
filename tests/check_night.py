@@ -88,6 +88,7 @@ def check_ways_to_be_done():
     assert set(wait_end(here).values()) == {"passed"}, night.log(here, "end")
     assert all(len(begun(here, id)) == 1 for id in [*ways, "f", "n"])
     assert len(bench.processes(f"far {here}")) == 1
+    bench.own(here + "/f/children")  # it was meant to live on, so the check ends it
     # Idle without work before it is an agent that waits for its first word: only its time ends it.
     [n] = [e["t"] - s["t"] for s in night.log(here, "start") for e in night.log(here, "end") if s["id"] == e["id"] == "n"]
     assert n >= 6, n
@@ -369,16 +370,14 @@ def check_pause_before_fresh():
     night.engine(here, **path)
     bench.wait_for(lambda: os.path.exists(here + "/x/incheck"))
     typed(here, "set", "all=2")
-    night.reached(here, "before-z-1")
+    call = night.reached(here, "before-z-1")
     night.hold(here, "x/go")
     # Not only its end: as long as its wrapper is there the check counts as running, and a look then has not seen the words.
     bench.wait_for(lambda: os.path.exists(here + "/data/runs/x/1/check/exit") and not night.wrapper(here, "x", 1, "check"))
     # The engine hangs in its call for z. The call dies, so the next look is the first one that sees the end of x, and z has not begun. If that look opens z, it is held until z has begun.
     night.hold(here, "after-z-1")
-    held = [pid for pid, (_, c) in bench.processes(here + "/gate/ph new -n z-1").items()]
-    assert held
-    for pid in held:
-        os.kill(pid, 9)
+    bench.learn()
+    bench.send(call)
     night.release(here, "before-z-1")
     bench.wait_for(lambda: begun(here, "z") or night.log(here, "pause") and ends(here, "z"))
     time.sleep(2)  # nothing to wait for: only time can show what does not happen

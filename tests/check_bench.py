@@ -47,6 +47,53 @@ def check_children():
     assert not bench.processes(here) and "parent" not in bench.panes()
 
 
+def fails():
+    """What tidy says when it fails."""
+    try:
+        bench.tidy()
+    except RuntimeError as e:
+        return str(e)
+    raise AssertionError("tidy found nothing left over")
+
+
+def check_stranger_is_named_and_lives():
+    """Intent 0. Source: processes. A process that left its group and lost its parent is not known: tidy fails with its id and command and does not end it, also when its number was known with another start time. Its own word on its id is what ends it."""
+    here = bench.place()
+    bench.ph("new", "-n", "parent", "-c", here, "--", "copilot", "--model", "m-1", brief("detach-child far", "exit"))
+    [(_, _, pid)] = bench.wait_for(lambda: bench.marks(here + "/children"))
+    bench.wait_for(lambda: bench.table()[pid][0] == 1, what="the end of its parent")
+    said = fails()
+    assert f"{pid} far {here}" in said and os.getpgid(pid) == pid, said
+    bench.known[pid] = "Thu Jan  1 00:00:00 1970"
+    bench.tidy()  # one stray fails one check and not all that follow
+    try:
+        bench.send(pid)
+    except ProcessLookupError:
+        pass
+    assert pid in bench.processes(f"far {here}")
+    bench.own(here + "/children")
+    bench.tidy()
+    assert not bench.processes(f"far {here}")
+
+
+def check_number_of_a_stranger():
+    """Intent 0. Source: processes. A file of the program names a process that is older than the bench, the first of the machine or the one that started us: neither it nor what it has started becomes ours."""
+    here = bench.place()
+    os.makedirs(here + "/data/runs/a/1/check")
+    with open(here + "/data/runs/a/1/check/started", "w") as f:
+        f.write("1")
+    with open(here + "/data/engine.json", "w") as f:
+        f.write('{"pid": %d, "problem": ""}' % os.getppid())
+    # Only learned and not ended, so that this check does no harm when it fails.
+    try:
+        ours = bench.learn()
+        assert not {1, os.getppid(), os.getpid()} & (set(ours) | set(bench.known)), ours
+    finally:
+        os.remove(here + "/data/runs/a/1/check/started")
+        os.remove(here + "/data/engine.json")
+        bench.known.pop(1, None), bench.known.pop(os.getppid(), None)
+
+
 def check_no_real_agent():
     """Intent 0. Source: own rule. A pane finds only our stand-ins, and no other socket or PATH is taken."""
     here = bench.place()
@@ -112,7 +159,7 @@ def check_foreign_root():
 
 
 def check_running_a_program():
-    """Intent 0. Source: exit status. A small script in place of the conductor is run plainly and at a terminal, and what it leaves behind is ended."""
+    """Intent 0. Source: exit status. A small script in place of the conductor is run plainly and at a terminal. What it leaves behind has only a file of ours open: tidy names it and lets it live, and ends it by the id that the script wrote down."""
     here, real = bench.place(), bench.CONDUCTOR
     bench.CONDUCTOR = here + "/conductor"
     with open(bench.CONDUCTOR, "w") as f:
@@ -122,6 +169,7 @@ trap "" HUP
 read answer
 echo "$1 $answer in $CONDUCTOR_DIR"
 (cd /; exec /bin/sh -c 'sleep 600; : conductor') 9> "$CONDUCTOR_DIR.lock" > /dev/null 2>&1 < /dev/null &
+echo "child sleeper $!" >> children
 exit 5
 """)
     os.chmod(bench.CONDUCTOR, 0o700)
@@ -130,7 +178,12 @@ exit 5
         assert (plain.returncode, plain.stdout) == (5, f"x no in {here}/data\n"), plain
         typed = bench.at_terminal(here, "yes", "approve")
         assert typed.returncode == 5 and "terminal\n" in typed.stdout and f"approve yes in {here}/data\n" in typed.stdout, typed
-        bench.wait_for(lambda: len(bench.processes("sleep 600; : conductor")) == 2, limit=20)
+        pids = [pid for *_, pid in bench.marks(here + "/children")]
+        both = lambda: len(pids) == 2 and set(pids) <= set(bench.processes("sleep 600; : conductor"))
+        bench.wait_for(both, limit=20)
+        said = fails()
+        assert both() and all(str(pid) in said for pid in pids), said
+        bench.own(here + "/children")
         bench.tidy()
         assert not bench.processes("sleep 600; : conductor")
     finally:
