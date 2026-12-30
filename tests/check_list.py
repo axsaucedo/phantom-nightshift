@@ -345,6 +345,21 @@ def check_torn_line():
         assert now.startswith(before) and json.loads(now[len(before):])["op"] == "mode" and now.endswith(b"\n"), (cut, now)
 
 
+def check_no_room_for_all():
+    """Intent 8. Source: processes. The disk has room for some of the pieces that one command adds, here by a limit on the size of a file: none is in the list, the command says so, and with room all come in."""
+    here = bench.place()
+    do(here, "add", "a", "--check", "true")
+    before = log(here)
+    many = json.dumps([{"id": f"b{i}", "check": "true " + "x" * 1000} for i in range(8)])
+    # The limit is in KB. It lies behind the fourth of the new pieces.
+    small = ["/bin/sh", "-c", 'ulimit -f 6; exec "$@"', "sh", bench.CONDUCTOR, "add", "-"]
+    r = subprocess.run(small, env=bench.conductor_env(here), cwd=here, input=many, capture_output=True, text=True, timeout=bench.LIMIT)
+    assert r.returncode == 1 and not r.stdout and r.stderr.count("\n") == 1, r
+    assert log(here) == before and names(here) == ["a"], names(here)
+    do(here, "add", "-", stdin=many)
+    assert names(here) == ["a", *(f"b{i}" for i in range(8))]
+
+
 def check_broken_list():
     """Intent 4. Source: own rule. Each kind of wrong line makes the list broken: status says which line, every command that changes the list refuses, and hold still works."""
     here = bench.place()
