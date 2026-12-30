@@ -1,5 +1,5 @@
 """Checks of a night: what the engine does with agents, checks, questions, limits and the owner's hand, all from outside."""
-import json, os, random, subprocess, sys, time
+import json, os, random, subprocess, time
 
 import bench, night
 from make_reference import make
@@ -121,7 +121,7 @@ def check_plan_limit():
     open(here + "/b/bad", "w").close()
     night.engine(here)
     wait_state(here, "a", "passed")
-    b = wait_state(here, "b", "waiting", attempt=1)
+    wait_state(here, "b", "waiting", attempt=1)
     engine, now = status(here)
     assert ends(here, "b") == ["limit"] and "paused" in now["c"]["why"] and now["z"]["state"] == "waiting", now
     assert 3500 < engine["paused_until"] - time.time() < 3601, engine

@@ -1,8 +1,8 @@
 """Checks of the look in what the commands print. The expected colours are typed from docs/look.md and not taken from the product."""
-import json, os, re
+import json, re
 
 import bench
-from check_list import do, plant, status
+from check_list import do, plant
 from check_list import approve as say_yes
 from terminal import Terminal
 

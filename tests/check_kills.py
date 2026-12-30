@@ -3,7 +3,7 @@ import fcntl, json, os, pathlib, random, shutil, signal, subprocess, time
 
 import bench, night
 from make_reference import make
-from night import agent, begun, do, ends, give, status, typed, wait_end, wait_state
+from night import agent, begun, do, ends, give, status, typed, wait_end
 
 def two(here):
     """An agent that waits for the file go in its folder, with a check, and a piece that waits for it."""
