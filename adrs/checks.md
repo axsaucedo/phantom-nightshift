@@ -42,7 +42,7 @@ Why: a check that bends to the program checks nothing.
 
 ## The long night is not part of make test
 
-`tests/hour.py`, as `make night`, runs a hundred pieces with stand-ins for about an hour while it kills the engine, wrappers and ph itself at random, and compares the end with make. `make night T="14 6"` is a minute.
+`tests/hour.py`, as `make night`, runs a hundred pieces with stand-ins for about an hour while it kills the engine, wrappers and ph itself at random, and compares the end with make. `make night T="14 6"` is a minute, and `make test-all` ends with it. That target runs each file of checks beside three others, with a daemon of its own, and alone the two files that measure steps of the screen. It counts the checks against the files.
 
 Why: it finds what the short checks cannot, and at an hour it would set the pace of every change.
 
