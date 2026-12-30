@@ -24,6 +24,18 @@ def check_done_is_not_passed():
     assert starts["b", 1] > starts["a", 2] and not bench.panes() and not night.ours(here)
 
 
+def check_brief_that_is_a_list():
+    """Intent 5. Source: own rule. A brief that begins with '-', as a list does: the last argument of the agent begins with a line break and then has the brief unchanged, also in the second try."""
+    here = bench.place()
+    a = agent("a", "- the first point", "told brief", "mark begin a", "- the last point", "exit", check="n=$(grep -c begin marks); cp brief brief-$n; test $n -ge 2")
+    give(here, a)
+    night.engine(here)
+    assert wait_end(here) == {"a": "passed"} and ends(here, "a") == ["failed", "passed"]
+    first, second = (open(f"{here}/a/brief-{n}").read() for n in (1, 2))
+    assert first == "\n" + a["brief"] and second.startswith(first + "\n\nYou have tried this before"), (first, second)
+    assert status(here)[1]["a"]["brief"] == a["brief"]
+
+
 def check_question():
     """Intent 7. Source: ph. A question shows with ph's words, lets one other piece start and not two, takes no time from the limit, and goes on when it is answered with ph send."""
     here = bench.place()
