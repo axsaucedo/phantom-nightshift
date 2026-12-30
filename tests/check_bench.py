@@ -77,21 +77,24 @@ def check_stranger_is_named_and_lives():
 
 
 def check_number_of_a_stranger():
-    """Intent 0. Source: processes. A file of the program names a process that is older than the bench, the first of the machine or the one that started us: neither it nor what it has started becomes ours."""
+    """Intent 0. Source: processes. A file of the program has the number of a process that is older than the bench, or 1, 0 or a negative one, which would end far more than the check: nothing of it becomes ours."""
     here = bench.place()
     os.makedirs(here + "/data/runs/a/1/check")
-    with open(here + "/data/runs/a/1/check/started", "w") as f:
-        f.write("1")
-    with open(here + "/data/engine.json", "w") as f:
-        f.write('{"pid": %d, "problem": ""}' % os.getppid())
+    files = here + "/data/runs/a/1/check/started", here + "/data/engine.json"
     # Only learned and not ended, so that this check does no harm when it fails.
     try:
-        ours = bench.learn()
-        assert not {1, os.getppid(), os.getpid()} & (set(ours) | set(bench.known)), ours
+        for pid in 1, 0, -1, os.getppid():
+            for path, text in zip(files, (str(pid), '{"pid": %d, "problem": ""}' % pid)):
+                with open(path, "w") as f:
+                    f.write(text)
+            ours = bench.learn()
+            assert not {1, 0, -1, os.getppid(), os.getpid()} & (set(ours) | set(bench.known)), (pid, ours)
+    except AssertionError:
+        bench.known.clear()  # before tidy() ends what was taken for ours. A daemon is known by its file
+        raise
     finally:
-        os.remove(here + "/data/runs/a/1/check/started")
-        os.remove(here + "/data/engine.json")
-        bench.known.pop(1, None), bench.known.pop(os.getppid(), None)
+        for path in files:
+            os.remove(path)
 
 
 def check_no_real_agent():
