@@ -228,7 +228,7 @@ def table():
 
 def note(rows, pid, path):
     """Knows a process from now on that has written its id into this file. A number in a file is only believed for a process that was born after the bench and before the file: another one is a stranger, and all that it has started would be taken for ours too."""
-    if pid not in rows:
+    if pid <= 1 or pid not in rows:
         return False
     born = time.mktime(time.strptime(rows[pid][3], "%a %b %d %H:%M:%S %Y"))  # in whole seconds
     if not int(os.stat(MARK).st_mtime) <= born <= os.stat(path).st_mtime:
