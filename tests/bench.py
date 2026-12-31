@@ -99,8 +99,10 @@ def start(home=MAIN, restore=False):
     with open(home + "/daemon.log", "a") as log:
         daemons[home] = subprocess.Popen([PH, "daemon", home + "/s", home + "/layout.json", home + "/log", *(["restore"] if restore else [])],
                                          env=env(home), cwd=home, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+    pid = daemons[home].pid
     with open(home + "/daemon.pid", "w") as f:
-        f.write(str(daemons[home].pid))  # the playground is ended by another process than the one that started it
+        # The playground is ended by another process than the one that started it, and perhaps in a pane of this daemon.
+        json.dump({"pid": pid, "born": table()[pid][3]}, f)
     wait_for(lambda: ph("ls", "--json", home=home, ok=False).returncode == 0, what="our ph")
 
 
@@ -226,9 +228,17 @@ def table():
     return {int(r[0]): (int(r[1]), int(r[2]), r[3], " ".join(r[5:10]), r[10]) for r in rows if len(r) == 11 and r[4][0] != "Z" and int(r[0]) != own}
 
 
+def parents(rows):
+    """This process, the one that started it, and so on up to the first."""
+    line = [os.getpid()]
+    while line[-1] in rows and rows[line[-1]][0] not in line:
+        line.append(rows[line[-1]][0])
+    return line
+
+
 def note(rows, pid, path):
-    """Knows a process from now on that has written its id into this file. A number in a file is only believed for a process that was born after the bench and before the file: another one is a stranger, and all that it has started would be taken for ours too."""
-    if pid <= 1 or pid not in rows:
+    """Knows a process from now on that has written its id into this file. A number in a file is only believed for a process that was born after the bench and before the file: another one is a stranger, and all that it has started would be taken for ours too. The start times are whole seconds, so we and our parents, who may be as young as the bench, are refused by number."""
+    if pid <= 1 or pid not in rows or pid in parents(rows):
         return False
     born = time.mktime(time.strptime(rows[pid][3], "%a %b %d %H:%M:%S %Y"))  # in whole seconds
     if not int(os.stat(MARK).st_mtime) <= born <= os.stat(path).st_mtime:
@@ -255,9 +265,11 @@ def learn():
             try:
                 with open(path) as f:
                     said = json.load(f)
-                pid = said["pid"] if name == "engine.json" else said
-                if note(rows, pid, path) and name == "daemon.pid":
-                    servers.add(pid)
+                if name != "daemon.pid":
+                    note(rows, said["pid"] if name == "engine.json" else said, path)
+                elif said["pid"] > 1 and rows[said["pid"]][3] == said["born"]:  # written by a bench, with the start time
+                    known[said["pid"]] = said["born"]
+                    servers.add(said["pid"])
             except (OSError, ValueError, KeyError, TypeError):
                 pass  # taken away meanwhile, or a check has put something else there
     me = os.getpid()
