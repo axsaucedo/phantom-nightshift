@@ -1,5 +1,5 @@
 """Checks of the bench itself. Intent 0 is the bench."""
-import os, signal, subprocess, sys
+import os, signal, subprocess, sys, time
 
 import bench
 from make_reference import make
@@ -77,24 +77,68 @@ def check_stranger_is_named_and_lives():
 
 
 def check_number_of_a_stranger():
-    """Intent 0. Source: processes. A file of the program has the number of a process that is older than the bench, or 1, 0 or a negative one, which would end far more than the check: nothing of it becomes ours."""
+    """Intent 0. Source: processes. A file of the program has the number of the bench or of one of its parents, or 1, 0 or a negative one, which would end far more than the check: nothing of it becomes ours, also when they are as young as the bench."""
     here = bench.place()
     os.makedirs(here + "/data/runs/a/1/check")
     files = here + "/data/runs/a/1/check/started", here + "/data/engine.json"
+    line = bench.parents(bench.table())
+    assert line[:2] == [os.getpid(), os.getppid()] and 1 in line, line
+    made = os.stat(bench.MARK).st_mtime
+    os.utime(bench.MARK, (0, 0))  # as if the bench were older than all of them, so that only the number can tell
     # Only learned and not ended, so that this check does no harm when it fails.
     try:
-        for pid in 1, 0, -1, os.getppid():
+        for pid in {*line, 1, 0, -1}:
             for path, text in zip(files, (str(pid), '{"pid": %d, "problem": ""}' % pid)):
                 with open(path, "w") as f:
                     f.write(text)
             ours = bench.learn()
-            assert not {1, 0, -1, os.getppid(), os.getpid()} & (set(ours) | set(bench.known)), (pid, ours)
+            assert not {*line, 1, 0, -1} & (set(ours) | set(bench.known)), (pid, ours)
     except AssertionError:
         bench.known.clear()  # before tidy() ends what was taken for ours. A daemon is known by its file
         raise
     finally:
+        os.utime(bench.MARK, (made, made))
         for path in files:
             os.remove(path)
+
+
+def check_time_of_a_stranger():
+    """Intent 0. Source: processes. A number in a file counts only for a process that was born after the bench and before the file."""
+    path = bench.place() + "/number"
+    open(path, "w").close()
+    made = os.stat(bench.MARK).st_mtime
+    p = subprocess.Popen(["/bin/sleep", "600"])
+    try:
+        rows, now = bench.table(), time.time()
+        took = []
+        for mark, file in ((made, now + 5), (now + 5, now + 5), (made, made - 5)):
+            os.utime(bench.MARK, (mark, mark))
+            os.utime(path, (file, file))
+            took.append(bench.note(rows, p.pid, path))
+        assert took == [True, False, False], took
+    finally:
+        os.utime(bench.MARK, (made, made))
+        p.kill()
+        p.wait()
+
+
+def check_end_in_its_own_pane():
+    """Intent 0. Source: ph. A bench that runs in a pane of the daemon, as 'demo end' does in the playground, knows the daemon, which is a parent of it, and does not count itself."""
+    here = bench.place()
+    program = f"""if True:
+        import atexit, os, sys
+        sys.path.insert(0, {bench.TESTS!r})
+        import bench
+        atexit.unregister(bench.at_exit)
+        ours = bench.learn()
+        with open({here!r} + "/new", "w") as f:
+            print(*ours, "me", os.getpid(), file=f)
+        os.rename({here!r} + "/new", {here!r} + "/ours")"""
+    bench.ph("new", "-n", "inside", "-c", here, "--", "/usr/bin/env", "BENCH_ROOT=" + bench.ROOT, sys.executable, "-c", program)
+    bench.wait_for(lambda: os.path.exists(here + "/ours"))
+    with open(here + "/ours") as f:
+        *ours, _, me = f.read().split()
+    assert str(bench.daemons[bench.MAIN].pid) in ours and me not in ours, (ours, me)
 
 
 def check_no_real_agent():
