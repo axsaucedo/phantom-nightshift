@@ -9,7 +9,7 @@ class Refused(ValueError):
 
 
 def call(*args, limit=LIMIT, program="ph"):
-    # With PH_PANE set, to any word, ph opens a pane without moving the owner's focus.
+    # No pane of ph: the engine has left the pane that it was started in, and ph refuses one that still names it.
     env = {**os.environ, "PH_PANE": "conductor"}
     try:
         p = subprocess.Popen([program, *args], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)

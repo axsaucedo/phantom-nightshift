@@ -48,7 +48,7 @@ Why: what an agent says about its own work is the thing the program exists to no
 
 ## ph is the hands and the clock
 
-All calls of ph go through `conductor/ph.py`, each with a time limit. The engine opens panes with `PH_PANE` set, so that ph does not move the focus of the person. The wrapper's command always has `--session-id`, so that after a restart ph runs the wrapper again and does not type a resume command into a shell. If ph does not answer, nothing starts. The conductor has no clock of its own: `ph auto` runs `conductor start` at a set time or after a reboot.
+All calls of ph go through `conductor/ph.py`, each with a time limit. The engine opens panes with `--no-focus`, so that ph does not move the focus of the person. It sets `PH_PANE` to a word that is no pane: it has left the pane that it was started in, and ph refuses one that still names it. The wrapper's command always has `--session-id`, so that after a restart ph runs the wrapper again and does not type a resume command into a shell. If ph does not answer, nothing starts. The conductor has no clock of its own: `ph auto` runs `conductor start` at a set time or after a reboot.
 
 Why: ph already owns panes, states and schedules, and `FORBIDDEN.md` keeps other schedulers out so that this part stays small.
 

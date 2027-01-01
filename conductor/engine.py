@@ -131,7 +131,7 @@ def open_pane(id, entry, job):
     argv = [piece["agent"], "--model", piece["model"], *piece["args"], brief(id, entry)] if agent else ["/bin/sh", "-c", piece["check"]]
     put(job + "/job.json", json.dumps({"id": id, "argv": argv, "folder": piece["folder"], "screen": agent, "ph": shutil.which("ph")}))
     # ph types a resume command into a pane that comes back after a restart, unless its command has a session id.
-    new = lambda folder: ph.call("new", "-n", pane(job), "-c", folder, "--", sys.executable, os.path.realpath(wrapper.__file__), "--session-id", f"conductor-{pane(job)}", job)
+    new = lambda folder: ph.call("new", "-n", pane(job), "-c", folder, "--no-focus", "--", sys.executable, os.path.realpath(wrapper.__file__), "--session-id", f"conductor-{pane(job)}", job)
     try:
         new(piece["folder"])
     except ph.Refused:

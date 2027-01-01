@@ -133,8 +133,8 @@ if [ "$1" = ls ] && [ -e "{here}/before-ls" ] && [ ! -e "{here}/at-before-ls" ] 
   touch "{here}/at-before-ls"; while [ -e "{here}/before-ls" ]; do sleep 0.05; done
 fi
 [ "$1" = new ] || exec {bench.PH} "$@"
-name=$3 folder=$5; shift 6
-{wait("before")}{bench.PH} new -n "$name" -c "$folder" -- /bin/sh {here}/gate/inside "$name" "$@"; code=$?
+name=$3 folder=$5; shift 7
+{wait("before")}{bench.PH} new -n "$name" -c "$folder" --no-focus -- /bin/sh {here}/gate/inside "$name" "$@"; code=$?
 {wait("after")}exit $code
 """)
     os.chmod(f.name, 0o700)
