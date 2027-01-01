@@ -195,7 +195,7 @@ def check_stop_and_go():
 
 
 def check_name_taken():
-    """Intent 6. Source: ph. A pane of the owner with the name of an attempt is never touched: the attempt ends as cut off without a check, and the next has another name."""
+    """Intent 6. Source: ph. A pane of the owner with the name of an attempt is never touched: the attempt ends as cut off without a check, the next has another name, and stop leaves the pane open."""
     here = bench.place()
     bench.ph("new", "-n", "a-1", "-c", here, "--", "/bin/sh", "-c", "sleep 600")
     bench.ph("new", "-n", "a-2", "-c", here)  # a plain shell
@@ -203,6 +203,8 @@ def check_name_taken():
     night.engine(here)
     assert wait_end(here) == {"a": "passed"} and ends(here, "a") == ["cut-off", "cut-off", "passed"]
     assert [m[1] for m in bench.marks(here + "/a/marks")] == ["a", "check"] and list(bench.panes()) == ["a-1", "a-2"]
+    do(here, "stop")
+    assert list(bench.panes()) == ["a-1", "a-2"], "stop has closed a pane of the owner"
 
 
 def check_engine():
