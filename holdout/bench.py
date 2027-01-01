@@ -98,7 +98,7 @@ def up(restore=False):
 def down(how):
     """Ends our daemon, by a signal or by kill-server."""
     learn()  # what runs in its panes has no parent that we know after this
-    ph("kill-server", ok=False) if how == "kill-server" else os.kill(daemon.pid, how)
+    ph("kill-server", "--force", ok=False) if how == "kill-server" else os.kill(daemon.pid, how)
     daemon.wait(LONG)
 
 
