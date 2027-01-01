@@ -437,9 +437,24 @@ def start():
     return p.pid, False
 
 
+def close_unbegun(closed):
+    """Closes the panes whose wrapper has not begun, and gives those that are not gone yet. closed keeps their processes, for ph takes a pane away before its program has ended."""
+    fresh = [job for folder in attempts() for job in jobs(folder) if standing(job) == "new"]
+    try:
+        panes = ph.panes() if fresh else {}
+        for job in fresh:
+            there = pane(job) in panes and ph.program(pane(job))
+            if there and there[0][-1] == job:
+                closed[pane(job)] = there[2]
+                ph.call("close", pane(job))
+    except ValueError:
+        pass  # no ph, or the pane has just gone: the file 'stop' ends such a wrapper too
+    return [name for name, pid in closed.items() if pid > 1 and signal_group(pid)]
+
+
 def stop():
     """Ends everything that runs. It needs neither an engine nor a list that can be read."""
-    end, trouble = time.monotonic() + 30, None
+    end, trouble, closed = time.monotonic() + 30, None, {}
     try:
         log.change(lambda state: [{"op": "mode", "mode": "stop"}], broken=True, limit=10)
     except (ValueError, OSError) as e:
@@ -459,7 +474,7 @@ def stop():
                             close(job, panes)
                     except ValueError:
                         pass  # ph does not answer: tried again until the time is up
-        left = [pane(job) for folder in attempts() for job in living(folder)] or [folder for folder in gone() if still_open(folder, ph.panes())]
+        left = [pane(job) for folder in attempts() for job in living(folder)] or [folder for folder in gone() if still_open(folder, ph.panes())] or close_unbegun(closed)
         if not left:
             break
         need(time.monotonic() < end, f"still runs after 30 s: {', '.join(left)}")

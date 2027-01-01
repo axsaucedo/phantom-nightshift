@@ -36,9 +36,9 @@ Why: the folder comes before the line, so `conductor stop` finds every attempt t
 
 ## A wrapper in each pane runs one job once
 
-An attempt is a folder under `runs/` with up to two jobs, the agent and the check. The pane runs `conductor/wrapper.py` on the job's folder. It takes the lock `wrapper`, and ends at once if it cannot have it or if `started`, `exit`, `over` or the attempt's `stop` is there. It runs the program in a process group of its own, writes the group to `started` before the program begins, and writes `exit` by rename when it has ended. A second lock, `alive`, is held by the program and its children. Who wants to end a job writes its file first and asks for the lock after it.
+An attempt is a folder under `runs/` with up to two jobs, the agent and the check. The pane runs `conductor/wrapper.py` on the job's folder. It takes the lock `wrapper`, and ends at once if it cannot have it or if `started`, `exit`, `over` or the attempt's `stop` is there. It runs the program in a process group of its own, writes the group to `started` before the program begins, and writes `exit` by rename when it has ended. A second lock, `alive`, is held by the program and its children. Who wants to end a job writes its file first and asks for the lock after it. `stop` also closes the pane of a job whose wrapper has not begun, if the command of that pane ends in the job's folder, and waits for its process.
 
-Why: whoever starts a job a second time, ph after a restart included, finds the files and does nothing. Two locks tell a dead wrapper with a living agent from a living wrapper. After any crash the files are read in one order: lock held, it runs; `exit`, it ended; `started`, it was cut off; else it never started.
+Why: whoever starts a job a second time, ph after a restart included, finds the files and does nothing. Two locks tell a dead wrapper with a living agent from a living wrapper. After any crash the files are read in one order: lock held, it runs; `exit`, it ended; `started`, it was cut off; else it never started. A wrapper that has not begun holds no lock, so only ph's list of panes shows that a slow python3 is still on its way.
 
 ## Only the check makes a piece pass
 

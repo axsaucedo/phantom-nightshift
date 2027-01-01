@@ -217,6 +217,16 @@ def check_stop_in_each_gap():
             bench.tidy()
 
 
+def check_stop_before_the_wrapper_begins():
+    """Intent 10. Source: processes. A pane is open and its wrapper has not begun, as with a python3 that starts slowly: when stop has returned, the pane and its process are gone, and a pane of the owner with such a name is not touched."""
+    here = bench.place()
+    bench.ph("new", "-n", "b-1-check", "-c", here, "--", "/bin/sleep", "600")
+    path = night.gate(here)
+    into(here, "the pane is open, the wrapper has not begun", path)
+    do(here, "stop", **path)
+    assert not night.ours(here) and list(bench.panes()) == ["b-1-check"], (night.ours(here), list(bench.panes()))
+
+
 def check_stop_in_a_gap_with_a_broken_list():
     """Intent 10. Source: processes. The engine has written a start, or opened its pane; then the list breaks and stop comes: the start does not happen when the engine or the wrapper goes on, and happens after go."""
     for gap in ("the start is written, nothing else is done", "the pane is open, the wrapper has not begun"):
