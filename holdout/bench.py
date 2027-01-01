@@ -297,7 +297,8 @@ class World:
             if p.poll() is not None and (not reads or quiet > 0.3):
                 break
             try:
-                if not said and (quiet > 0.4 and b"yes" in shown.lower() or quiet > 6):
+                # Not before it shows something: on a busy Mac its start alone can take longer, and it throws away what was typed before its question.
+                if not said and shown and (quiet > 0.4 and b"yes" in shown.lower() or quiet > 6):
                     if meanwhile:
                         meanwhile()
                     os.write(master, answer)
