@@ -442,13 +442,16 @@ def close_unbegun(closed):
     fresh = [job for folder in attempts() for job in jobs(folder) if standing(job) == "new"]
     try:
         panes = ph.panes() if fresh else {}
-        for job in fresh:
+    except ValueError:
+        panes = {}  # no ph: the file 'stop' ends such a wrapper too
+    for job in fresh:
+        try:
             there = pane(job) in panes and ph.program(pane(job))
             if there and there[0][-1] == job:
                 closed[pane(job)] = there[2]
                 ph.call("close", pane(job))
-    except ValueError:
-        pass  # no ph, or the pane has just gone: the file 'stop' ends such a wrapper too
+        except ValueError:
+            pass  # this pane has just gone, the others are still looked at
     return [name for name, pid in closed.items() if pid > 1 and signal_group(pid)]
 
 
