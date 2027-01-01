@@ -14,7 +14,7 @@ def request(keep=False, **req):
     s = socket.socket(socket.AF_UNIX)
     s.settimeout(LONG)
     s.connect(bench.SOCK)
-    body = json.dumps({"v": 4, **req}).encode()
+    body = json.dumps(req).encode()  # without "v", the number of ph's protocol, ph takes a request of any age
     s.sendall(b"J" + struct.pack(">I", len(body)) + body)
 
     def take(n):
