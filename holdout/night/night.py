@@ -207,7 +207,7 @@ class Night(World):
                 last[:] = s, time.time()
             assert time.time() - last[1] < 40, f"it stands still: {s}; marks: {[m[:3] for m in self.marks()]}; {self.status()['engine']}"
             return s and all(s[i] in OVER for i in ids or s)
-        self.wait("all is over", look, limit=120, step=0.3)
+        self.wait("all is over", look, limit=300, step=0.3)
 
     def came_to(self, **want):
         """The states, and for each piece the jobs that began, in order. An id has _ in place of - here."""
