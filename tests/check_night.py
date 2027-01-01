@@ -328,12 +328,14 @@ def random_pieces(r, here):
 
 
 def check_same_as_make():
-    """Intent 2. Source: make. 15 random lists through the whole program: the same pieces run, fail and are left out, each once, never more than N at once by marks, wrappers and panes, and with N = 1 in make's order."""
+    """Intent 2. Source: make. 15 random lists through the whole program: the same pieces run, fail and are left out, each once, never more than N at once by marks, wrappers and panes, and with N = 1 in make's order. Then 2 pieces that stay until a look has seen both."""
     r = random.Random(3)
     most = 0
-    for i in range(15):
-        here, n = bench.place(), (1, 2, 1, 2, 3)[i % 5]
-        jobs, pieces = random_pieces(r, here)
+    for i in range(16):
+        here, n = bench.place(), ((1, 2, 1, 2, 3) * 3 + (2,))[i]
+        jobs, pieces = random_pieces(r, here) if i < 15 else ([("a", [], 0), ("b", [], 0)], [
+            # The random pieces can be over between two looks, so these wait for the look.
+            {"id": x, "check": f"echo begin {x} $$ >> {here}/marks; while [ ! -e {here}/seen ]; do sleep 0.1; done; echo end {x} $$ >> {here}/marks"} for x in "ab"])
         give(here, *pieces, all=n, tries=1)
         pid = night.engine(here)
 
@@ -341,6 +343,8 @@ def check_same_as_make():
             nonlocal most
             wrappers = [c for c in night.ours(here).values() if "wrapper.py" in c]
             most = max(most, len(wrappers))
+            if len(wrappers) > 1:
+                open(here + "/seen", "w").close()
             assert len(wrappers) <= n and len(bench.panes()) <= n, (n, wrappers)
             return "waiting" not in (s := {p["state"] for p in status(here)[1].values()}) and not s & {"running", "checking"}
         bench.wait_for(over)
