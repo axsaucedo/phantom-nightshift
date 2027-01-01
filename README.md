@@ -106,6 +106,7 @@ On 25 December 2026 all 211 checks of that day passed, and a night of 53 minutes
 make lint                # forbidden dependencies and the rules of writing, a second
 make own T=rules         # some of the checks of tests/
 make test                # all of them, about half an hour
+make test-all            # these side by side, and the night of a minute, with one count: before a merge, with make lint
 make night T="14 6"      # a night of a minute, in which parts of the conductor are killed
 make night               # the same for an hour, with kills of ph itself
 ```

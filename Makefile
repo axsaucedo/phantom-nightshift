@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup run try look test own holdout night lint count clean install start serve tests
+.PHONY: help setup run try look test test-all own holdout night lint count clean install start serve tests
 
 install: setup
 start serve: run
@@ -35,7 +35,47 @@ own: ## the checks of tests/, or some of them: make own T="rules bench"
 holdout: ## the checks that no builder may read, or some of them: make holdout T="night/ view/"
 	@python3 holdout/run.py $(T)
 
-lint: ## forbidden dependencies, dashes and quotes, files that do not compile
+# test-all is every check of tests/ and holdout/, each file a part, JOBS at a time and each with a ph daemon of its own. With them go the two
+# scripts that show that the judges of the holdouts can say no. The two files that measure steps of the screen come last and alone, and then a
+# night of 14 pieces with kills: NIGHT= makes it the one of an hour. What a part printed is in tmp/all/PART.log. Not in it:
+# - the planted faults, holdout/run.py --fault, --night-fault and holdout/view/try.py: they judge the checks and not the program
+# - make look, make try and docs/walkthrough/render.py, which show or draw
+JOBS ?= 4
+NIGHT ?= 14 6
+# The real program, looked up once: python3 can be a script that looks for its version at each start.
+PY = $(shell python3 -c 'import sys; print(sys.executable)')
+ALONE := tests-check_screen holdout-view-check_look night
+FILES := $(patsubst tests/%.py,tests-%,$(wildcard tests/check_*.py)) $(subst /,-,$(patsubst %.py,%,$(wildcard holdout/*/check_*.py)))
+BESIDE := $(filter-out $(ALONE),$(FILES)) judges-night judges-view
+# How many there are, asked apart from the runs.
+THERE = $$(( $$($(PY) -B -c 'import sys; sys.path.insert(0, "tests"); import run; print(len(list(run.checks([], ["tests"]))))') + $$($(PY) -B holdout/run.py -l | grep -c '^check_') ))
+
+test-all: ## every check there is, a small night too, and how many passed: before a merge
+	@for tool in ph make git; do command -v $$tool > /dev/null || { echo "make test-all needs $$tool, which is not on this machine"; exit 1; }; done
+	@$(MAKE) --no-print-directory all-run PY="$(PY)"
+
+all-run:
+	@mkdir -p tmp/all && for p in $(BESIDE) $(ALONE); do echo none > tmp/all/$$p.code; : > tmp/all/$$p.log; done
+	@$(MAKE) --no-print-directory -k -j $(JOBS) $(BESIDE:%=all-%) || true
+	@$(MAKE) --no-print-directory -k -j 1 $(ALONE:%=all-%) || true
+	@cat $(patsubst %,tmp/all/%.log,$(BESIDE) $(ALONE)) | awk -v all=$(THERE) -v bad="$$(cat $(patsubst %,tmp/all/%.code,$(BESIDE) $(ALONE)) | grep -vcx 0)" ' \
+	  /^[0-9]+ passed, [0-9]+ failed$$/ { ok += $$1; red += $$3 } \
+	  /^[0-9]+ checks, [0-9]+ failed, / { ok += $$1 - $$3; red += $$3 } \
+	  END { none = all - ok - red; printf "test-all: %d of %d checks passed, %d failed, %d did not run, %d of $(words $(BESIDE) $(ALONE)) parts are red\n", ok, all, red, none, bad; \
+	    exit bad != 0 || none != 0 || !all }'
+
+all-tests-%: RUN = tests/run.py --own $(@:all-tests-%=%).
+all-holdout-%: RUN = holdout/run.py $(subst -check_,/check_,$(@:all-holdout-%=%)).py
+all-judges-%: RUN = $(if $(filter %night,$@),holdout/night/prove.py,holdout/view/selftest.py)
+all-night: RUN = tests/hour.py $(NIGHT)
+all-%:
+	@begun=$$(date +%s); $(PY) $(RUN) > tmp/all/$*.log 2>&1; code=$$?; echo $$code > tmp/all/$*.code; echo "$*: exit code $$code, $$(($$(date +%s) - begun)) s"; \
+	[ $$code = 0 ] || { grep -A4 -E '^(FAIL|--- |WRONG|Traceback)|WRONG' tmp/all/$*.log | head -40; false; }
+
+# ruff reads all but holdout/, which somebody else writes.
+lint: ## forbidden dependencies, dashes and quotes, unused names, files that do not compile
+	@command -v ruff > /dev/null || { echo "make lint needs ruff, which reads the Python"; exit 1; }
+	@ruff check --quiet --isolated --no-cache --select F,E9 conductor tests docs
 	@python3 tests/lint.py
 
 count: ## commits and lines of the product, its checks and the records

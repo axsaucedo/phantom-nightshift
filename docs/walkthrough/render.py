@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, REPO + "/tests")
 import bench, playground
-from terminal import Cell, Terminal
+from terminal import Terminal
 
 DEMO = HERE + "/demo"
 # In the shell of the playground this is its conductor, and the shell stands in its folder, as the walkthrough says.

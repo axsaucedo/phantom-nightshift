@@ -3,7 +3,7 @@ import fcntl, json, os, pathlib, random, shutil, signal, subprocess, time
 
 import bench, night
 from make_reference import make
-from night import agent, begun, do, ends, give, status, typed, wait_end, wait_state
+from night import agent, begun, do, ends, give, status, typed, wait_end
 
 def two(here):
     """An agent that waits for the file go in its folder, with a check, and a piece that waits for it."""
@@ -53,6 +53,22 @@ def check_kill_program():
             night.kill(begun(here, id)[n])
     assert wait_end(here) == {"a": "passed", "b": "failed", "c": "failed"}
     assert (ends(here, "a"), ends(here, "b"), ends(here, "c")) == (["failed", "passed"], ["failed", "failed"], ["failed"]) and "-9" in status(here)[1]["c"]["why"]
+
+
+def check_told_after_a_cut_off():
+    """Intent 8. Source: processes. The check of the first try said no and the second try was cut off: the third is still told what the check said."""
+    here = bench.place()
+    give(here, agent("a", "told brief", "mark begin a", "state working", "wait go", "exit", check="test -e go || { echo the second part is missing; exit 1; }"), tries=2)
+    night.engine(here)
+    bench.wait_for(lambda: begun(here, "a"))
+    assert "the second part is missing" not in open(here + "/a/brief").read()
+    night.kill(begun(here, "a")[0])
+    bench.wait_for(lambda: len(begun(here, "a")) == 2)
+    night.kill(night.wrapper(here, "a", 2))
+    bench.wait_for(lambda: len(begun(here, "a")) == 3)
+    assert "the second part is missing" in open(here + "/a/brief").read()
+    night.hold(here, "a/go")
+    assert wait_end(here) == {"a": "passed"} and ends(here, "a") == ["failed", "cut-off", "passed"]
 
 
 def check_kill_ph():
@@ -130,7 +146,8 @@ def into(here, gap, path):
         bench.wait_for(lambda: begun(here, "a"))
     elif which == "ending":
         bench.wait_for(lambda: begun(here, "a"))
-        os.kill(night.wrapper(here, "a"), signal.SIGHUP)
+        bench.learn()
+        bench.send(night.wrapper(here, "a"), signal.SIGHUP)
     else:
         bench.wait_for(lambda: any(m[1] == "check" for m in bench.marks(here + "/a/marks")))
         if which == "judged":
@@ -287,7 +304,8 @@ def check_random_kills():
                 pid = night.engine(here)
             elif wrappers:
                 try:
-                    os.kill(r.choice(wrappers), signal.SIGKILL)
+                    bench.learn()
+                    bench.send(r.choice(wrappers))
                 except ProcessLookupError:
                     continue
             kills += 1
@@ -333,10 +351,12 @@ def check_terminated_as_ph_ends():
     give(here, {"id": "a", "check": "true"})
     night.hold(here, "before-a-1-check")
     pid = night.engine(here, **path)
-    night.reached(here, "before-a-1-check")
-    [call] = [p for p, (_, c) in bench.processes(here + "/gate/ph new").items() if os.getpgid(p) == p]
+    call = night.reached(here, "before-a-1-check")
+    assert os.getpgid(call) == call
     os.kill(pid, signal.SIGSTOP)
     os.kill(pid, signal.SIGTERM)
+    bench.learn()
+    bench.send(call, 0)  # it is still ours, and so is its group
     os.killpg(call, signal.SIGKILL)
     bench.wait_for(lambda: subprocess.run(["/bin/ps", "-o", "stat=", "-p", str(call)], capture_output=True, text=True).stdout.startswith("Z"))
     os.kill(pid, signal.SIGCONT)

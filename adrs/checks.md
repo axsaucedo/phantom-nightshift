@@ -24,9 +24,9 @@ Why: make's rules for work that waits for other work are old and trusted, and th
 
 ## The bench has a ph and a home of its own
 
-`tests/bench.py` builds the environment of everything it starts from nothing, with a ph daemon under `~/.ph-conductor-PID`, and refuses a socket that is not its own and a `PATH` with a real agent on it. The agents are `tests/standin.py` under the names `claude`, `codex` and `copilot`: it does what the brief says, one step on a line. At its end the bench stops what it started, by process id.
+`tests/bench.py` builds the environment of everything it starts from nothing, with a ph daemon under `~/.ph-conductor-PID`, and refuses a socket that is not its own and a `PATH` with a real agent on it. The agents are `tests/standin.py` under the names `claude`, `codex` and `copilot`: it does what the brief says, one step on a line. At its end the bench stops what it started, by process id: it notes each id with its start time, learns of others by their parent or from the files in which our programs write an id down, and looks at the start time again before each signal. What still names its folder after that makes the check fail and is not stopped. A check that leaves a process behind on purpose has it write down its id.
 
-Why: a check that reached the real ph or a real agent could close a person's panes or spend their plan.
+Why: a check that reached the real ph or a real agent could close a person's panes or spend their plan. A name in a command line is no proof either, since somebody's `tail` or `grep` on that folder has it too.
 
 ## Holdouts are written from the contract alone
 
@@ -42,7 +42,7 @@ Why: a check that bends to the program checks nothing.
 
 ## The long night is not part of make test
 
-`tests/hour.py`, as `make night`, runs a hundred pieces with stand-ins for about an hour while it kills the engine, wrappers and ph itself at random, and compares the end with make. `make night T="14 6"` is a minute.
+`tests/hour.py`, as `make night`, runs a hundred pieces with stand-ins for about an hour while it kills the engine, wrappers and ph itself at random, and compares the end with make. `make night T="14 6"` is a minute, and `make test-all` ends with it. That target runs each file of checks beside three others, with a daemon of its own, and alone the two files that measure steps of the screen. It counts the checks against the files.
 
 Why: it finds what the short checks cannot, and at an hour it would set the pace of every change.
 

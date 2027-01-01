@@ -7,8 +7,10 @@
     bench.panes(), bench.marks(FILE), bench.processes(TEXT)
 
 All of it is in ROOT, which goes away at the end. After each check the runner calls tidy(). ROOT has a mark file that install() writes: a folder without it is not ours, and nothing in it is started, killed or deleted.
+
+Only a process that the bench knows by its id gets a signal, see learn(). One that merely names ROOT may be somebody's tail or grep: it makes the check fail, which says its id and command, and it is not stopped.
 """
-import atexit, itertools, json, os, pty, select, shutil, signal, subprocess, sys, termios, time
+import atexit, itertools, json, os, pty, select, shutil, signal, subprocess, sys, termios, time, traceback
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
 CONDUCTOR = os.path.abspath(os.environ.get("CONDUCTOR_BIN") or os.path.dirname(TESTS) + "/bin/conductor")
@@ -19,7 +21,10 @@ MARK = ROOT + "/.bench"
 MAIN = ROOT + "/ph"  # the folder of the daemon that the whole run shares; a daemon is named by its folder
 AGENTS = ("claude", "codex", "copilot")
 LIMIT = 120  # seconds; the machine is shared and slow, so only a hang should reach it
+GRACE = 10  # seconds in which what is about to end may do so, before it counts as left over
 daemons, count = {}, itertools.count(1)
+known = {}  # {pid: start time} of what we started and what that has started
+named = set()  # (pid, start time) of what a check has failed for already, so that the next one does not fail for it too
 
 
 def env(home=MAIN, **more):
@@ -39,7 +44,7 @@ def env(home=MAIN, **more):
 
 
 def ours():
-    """The safety rule of the end: BENCH_ROOT may name any folder, and we kill by its name and delete it."""
+    """The safety rule of the end: BENCH_ROOT may name any folder, and we end what its files name and delete it."""
     if os.path.exists(ROOT) and not os.path.exists(MARK):
         raise RuntimeError(f"{ROOT} is not a folder that the bench made, so nothing in it is started, killed or deleted")
 
@@ -94,10 +99,15 @@ def start(home=MAIN, restore=False):
     with open(home + "/daemon.log", "a") as log:
         daemons[home] = subprocess.Popen([PH, "daemon", home + "/s", home + "/layout.json", home + "/log", *(["restore"] if restore else [])],
                                          env=env(home), cwd=home, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+    pid = daemons[home].pid
+    with open(home + "/daemon.pid", "w") as f:
+        # The playground is ended by another process than the one that started it, and perhaps in a pane of this daemon.
+        json.dump({"pid": pid, "born": table()[pid][3]}, f)
     wait_for(lambda: ph("ls", "--json", home=home, ok=False).returncode == 0, what="our ph")
 
 
 def kill(home, how=signal.SIGKILL):
+    learn()  # what runs in its panes has no parent that we know after this
     daemons[home].send_signal(how)
     daemons[home].wait(LIMIT)
 
@@ -199,67 +209,164 @@ def marks(path):
 
 
 def processes(marker):
-    """{pid: (group, command)} of the processes with the marker in their command line, this one left out."""
-    out = subprocess.run(["/bin/ps", "-axwwo", "pid=,pgid=,command="], capture_output=True, text=True, errors="replace").stdout
-    rows = (l.split(None, 2) for l in out.splitlines())
-    return {int(r[0]): (int(r[1]), r[2]) for r in rows if len(r) == 3 and marker in r[2] and int(r[0]) != os.getpid()}
+    """{pid: (group, command)} of the processes with the marker in their command line, this one left out. To look only: a name is no proof that a process is ours."""
+    return {pid: (group, command) for pid, (_, group, _, _, command) in table().items() if marker in command and pid != os.getpid()}
+
+
+# Which processes are ours
+
+def ps(*args):
+    # The start time has the words of the language, and it is compared and read.
+    p = subprocess.Popen(["/bin/ps", *args], env={**os.environ, "LC_ALL": "C"}, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace")
+    return p.pid, p.communicate()[0].splitlines()
+
+
+def table():
+    """{pid: (parent, group, terminal, start time, command)} of all that runs, without ps itself and without what has ended and only waits to be asked for its status."""
+    own, lines = ps("-axwwo", "pid=,ppid=,pgid=,tty=,stat=,lstart=,command=")
+    rows = (l.split(None, 10) for l in lines)
+    return {int(r[0]): (int(r[1]), int(r[2]), r[3], " ".join(r[5:10]), r[10]) for r in rows if len(r) == 11 and r[4][0] != "Z" and int(r[0]) != own}
+
+
+def parents(rows):
+    """This process, the one that started it, and so on up to the first."""
+    line = [os.getpid()]
+    while line[-1] in rows and rows[line[-1]][0] not in line:
+        line.append(rows[line[-1]][0])
+    return line
+
+
+def note(rows, pid, path):
+    """Knows a process from now on that has written its id into this file. A number in a file is only believed for a process that was born after the bench and before the file: another one is a stranger, and all that it has started would be taken for ours too. The start times are whole seconds, so we and our parents, who may be as young as the bench, are refused by number."""
+    if pid <= 1 or pid not in rows or pid in parents(rows):
+        return False
+    born = time.mktime(time.strptime(rows[pid][3], "%a %b %d %H:%M:%S %Y"))  # in whole seconds
+    if not int(os.stat(MARK).st_mtime) <= born <= os.stat(path).st_mtime:
+        return False
+    known[pid] = rows[pid][3]
+    return True
+
+
+def own(path):
+    """For a check that leaves processes behind on purpose: they wrote their ids into this file as marks, and tidy() ends them."""
+    rows = table()
+    for *_, pid in marks(path):
+        note(rows, pid, path)
+
+
+def learn():
+    """Notes the start time of each process that is ours, and gives {pid: command} of those that run.
+
+    Ours is what we started, and what a process of ours has started, seen by its parent or its group while that lives. A process whose parent has ended is known by the file in which our programs write down an id: daemon.pid, the engine.json of an engine and the started of a job."""
+    rows, servers = table(), set()
+    for folder, _, files in os.walk(ROOT):
+        for name in {"daemon.pid", "engine.json", "started"} & set(files):
+            path = f"{folder}/{name}"
+            try:
+                with open(path) as f:
+                    said = json.load(f)
+                if name != "daemon.pid":
+                    note(rows, said["pid"] if name == "engine.json" else said, path)
+                elif said["pid"] > 1 and rows[said["pid"]][3] == said["born"]:  # written by a bench, with the start time
+                    known[said["pid"]] = said["born"]
+                    servers.add(said["pid"])
+            except (OSError, ValueError, KeyError, TypeError):
+                pass  # taken away meanwhile, or a check has put something else there
+    me = os.getpid()
+    ours = {me} | {pid for pid, born in known.items() if pid in rows and rows[pid][3] == born}
+    # Of what a daemon starts, only the panes: they have a terminal. A helper of a daemon that goes on is not ours to end.
+    while new := {pid for pid, (parent, group, terminal, *_) in rows.items() if pid not in ours
+                  and (parent in ours and (parent not in servers or terminal != "??") or group in ours - servers - {me})}:
+        ours |= new
+    ours.remove(me)
+    known.update((pid, rows[pid][3]) for pid in ours)
+    return {pid: rows[pid][4] for pid in ours}
+
+
+def send(pid, how=signal.SIGKILL):
+    """A signal to a process that we know. Its start time is looked at right before, for its number may belong to a stranger by now."""
+    born = [" ".join(l.split()) for l in ps("-o", "lstart=", "-p", str(pid))[1]]
+    if pid not in known or born != [known[pid]]:
+        raise ProcessLookupError(f"{pid} is not a process that the bench knows")
+    os.kill(pid, how)
 
 
 # The end
 
-def leftovers():
-    """Ours are the processes that name ROOT, and a conductor that has a file open in it: an engine need not name it."""
+def strays(keep):
+    """{(pid, start time): command} of what seems to belong to us and is not known: a process that names ROOT, and a conductor that has a file open in it, for an engine need not name it."""
     out = subprocess.run(["/usr/sbin/lsof", "-t", "+D", ROOT], capture_output=True, text=True).stdout
     holds = {int(p) for p in out.split()}
-    return set(processes(ROOT + "/")) | (holds & set(processes("conductor")))
+    return {(pid, born): command for pid, (*_, born, command) in table().items()
+            if (ROOT + "/" in command or pid in holds and "conductor" in command) and pid not in {os.getpid(), *keep}}
 
 
 def end_all(keep=()):
+    """Ends all that we know, and gives what is left over and was not named before."""
     ours()
-    def left():
-        found = leftovers() - set(keep)
-        for pid in found:
+
+    def over():
+        left = set(learn()) - set(keep)
+        for pid in left:
             try:
-                os.kill(pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-        return not found
-    wait_for(left, what="the end of our processes")
+                send(pid)
+            except (ProcessLookupError, PermissionError):
+                pass  # it has just ended, or it is a ps, which runs as root and ends by itself
+        return not left
+    end = time.monotonic() + GRACE
+    while True:
+        wait_for(over, what="the end of our processes")
+        left = {who: command for who, command in strays(keep).items() if who not in named}
+        if not left or time.monotonic() > end:
+            named.update(left)
+            return left
+        time.sleep(0.1)
+
+
+def complain(left):
+    if left:
+        raise RuntimeError("left over, and not stopped, since the bench does not know who started it: " + "; ".join(f"{pid} {command}" for (pid, _), command in left.items()))
 
 
 def tidy():
-    """After each check: ends what it left and closes its panes, so that the next may use the same names."""
+    """After each check: ends what it left and closes its panes, so that the next may use the same names. Fails if something is left over that we do not know."""
     ours()
-    for home in [h for h in daemons if h != MAIN]:
-        daemons.pop(home).kill()
     if not os.path.exists(ROOT):
         return
     alive = MAIN in daemons and daemons[MAIN].poll() is None
-    end_all([daemons[MAIN].pid] if alive else [])
+    left = end_all([daemons[MAIN].pid] if alive else [])
+    for home in [h for h in daemons if h != MAIN or not alive]:
+        daemons.pop(home).wait()
     if alive:
         for name in panes():
             ph("close", name, ok=False)
-    else:
-        daemons.pop(MAIN, None)
+    complain(left)
 
 
 def stop():
-    """Ends everything of ours and removes the folder. The bench can be used again after it."""
+    """Ends everything of ours and removes the folder, also if something is left over, which it then says. The bench can be used again after it."""
     ours()
     if os.path.exists(ROOT):
+        left = end_all()
         for d in daemons.values():
-            d.kill()
-            d.wait()
+            if d:
+                d.wait()
         daemons.clear()
-        end_all()
         shutil.rmtree(ROOT)
+        complain(left)
 
 
 def at_exit():
     # A second signal must not cut the cleaning short.
     for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(s, signal.SIG_IGN)
-    stop()
+    try:
+        stop()
+    except Exception:
+        # Python prints an error of this place and ends with 0 all the same.
+        traceback.print_exc()
+        sys.stdout.flush()
+        os._exit(1)
 
 
 def interrupted(*_):

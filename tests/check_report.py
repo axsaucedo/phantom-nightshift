@@ -59,7 +59,7 @@ def check_report_by_hand():
 
 def random_night(rng, here):
     """(lines of a log, facts, its last second). A fact is (id, from, to, what): what is in the list, approved, running, over or lost between two seconds."""
-    lines, end_of = [], 0
+    lines = []
     ids = [f"a{n}x" for n in range(rng.randint(1, 6))]
     pieces = {id: piece(here, id, after=rng.sample(ids[:n], rng.randint(0, min(n, 2)))) for n, id in enumerate(ids)}
     life = {}

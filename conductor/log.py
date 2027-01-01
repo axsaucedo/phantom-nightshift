@@ -1,5 +1,5 @@
 """The log: every decision is a line of JSON, and the list is what comes out when it is read from the top."""
-import fcntl, json, os, re, time
+import fcntl, json, os, time
 
 from conductor import pieces, rules
 from conductor.pieces import need

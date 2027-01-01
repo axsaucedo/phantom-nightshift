@@ -116,6 +116,8 @@ def limit_words(brief, *texts):
 
 def brief(id, entry):
     text = entry["piece"]["brief"]
+    if text.startswith("-"):
+        text = "\n" + text  # else the agent may refuse it
     if entry["failed"]:
         folder = f"{runs()}/{id}/{entry['failed']}"
         said = next((read(f"{folder}/{c}/output", END) for c in reversed(CHECKS) if os.path.exists(f"{folder}/{c}/output")), None) or ""

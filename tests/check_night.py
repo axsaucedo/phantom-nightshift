@@ -1,5 +1,5 @@
 """Checks of a night: what the engine does with agents, checks, questions, limits and the owner's hand, all from outside."""
-import json, os, random, subprocess, sys, time
+import json, os, random, subprocess, time
 
 import bench, night
 from make_reference import make
@@ -22,6 +22,18 @@ def check_done_is_not_passed():
     assert "2" in first["why"] and open(here + "/data/runs/a/1/check/output").read().count("the second part is missing") == 1, first
     starts = {(l["id"], l["attempt"]): l["t"] for l in night.log(here, "start")}
     assert starts["b", 1] > starts["a", 2] and not bench.panes() and not night.ours(here)
+
+
+def check_brief_that_is_a_list():
+    """Intent 5. Source: own rule. A brief that begins with '-', as a list does: the last argument of the agent begins with a line break and then has the brief unchanged, also in the second try."""
+    here = bench.place()
+    a = agent("a", "- the first point", "told brief", "mark begin a", "- the last point", "exit", check="n=$(grep -c begin marks); cp brief brief-$n; test $n -ge 2")
+    give(here, a)
+    night.engine(here)
+    assert wait_end(here) == {"a": "passed"} and ends(here, "a") == ["failed", "passed"]
+    first, second = (open(f"{here}/a/brief-{n}").read() for n in (1, 2))
+    assert first == "\n" + a["brief"] and second.startswith(first + "\n\nYou have tried this before"), (first, second)
+    assert status(here)[1]["a"]["brief"] == a["brief"]
 
 
 def check_question():
@@ -76,6 +88,7 @@ def check_ways_to_be_done():
     assert set(wait_end(here).values()) == {"passed"}, night.log(here, "end")
     assert all(len(begun(here, id)) == 1 for id in [*ways, "f", "n"])
     assert len(bench.processes(f"far {here}")) == 1
+    bench.own(here + "/f/children")  # it was meant to live on, so the check ends it
     # Idle without work before it is an agent that waits for its first word: only its time ends it.
     [n] = [e["t"] - s["t"] for s in night.log(here, "start") for e in night.log(here, "end") if s["id"] == e["id"] == "n"]
     assert n >= 6, n
@@ -121,7 +134,7 @@ def check_plan_limit():
     open(here + "/b/bad", "w").close()
     night.engine(here)
     wait_state(here, "a", "passed")
-    b = wait_state(here, "b", "waiting", attempt=1)
+    wait_state(here, "b", "waiting", attempt=1)
     engine, now = status(here)
     assert ends(here, "b") == ["limit"] and "paused" in now["c"]["why"] and now["z"]["state"] == "waiting", now
     assert 3500 < engine["paused_until"] - time.time() < 3601, engine
@@ -357,16 +370,14 @@ def check_pause_before_fresh():
     night.engine(here, **path)
     bench.wait_for(lambda: os.path.exists(here + "/x/incheck"))
     typed(here, "set", "all=2")
-    night.reached(here, "before-z-1")
+    call = night.reached(here, "before-z-1")
     night.hold(here, "x/go")
     # Not only its end: as long as its wrapper is there the check counts as running, and a look then has not seen the words.
     bench.wait_for(lambda: os.path.exists(here + "/data/runs/x/1/check/exit") and not night.wrapper(here, "x", 1, "check"))
     # The engine hangs in its call for z. The call dies, so the next look is the first one that sees the end of x, and z has not begun. If that look opens z, it is held until z has begun.
     night.hold(here, "after-z-1")
-    held = [pid for pid, (_, c) in bench.processes(here + "/gate/ph new -n z-1").items()]
-    assert held
-    for pid in held:
-        os.kill(pid, 9)
+    bench.learn()
+    bench.send(call)
     night.release(here, "before-z-1")
     bench.wait_for(lambda: begun(here, "z") or night.log(here, "pause") and ends(here, "z"))
     time.sleep(2)  # nothing to wait for: only time can show what does not happen
@@ -375,20 +386,27 @@ def check_pause_before_fresh():
 
 
 def check_folder_that_cannot_be_written():
-    """Intent 8. Source: processes. The data folder cannot be written for a moment, as on a full disk: the engine lives on, and goes on by itself once it can write."""
+    """Intent 8. Source: processes. The data folder cannot be written for a moment, as on a full disk: the wrapper waits until it can say how its job ended, so the job does not run again, and the engine lives on and goes on by itself once it can write."""
     here = bench.place()
     give(here, {"id": "a", "check": "echo begin a $$ >> marks; while [ ! -e go ]; do sleep 0.1; done"}, {"id": "b", "check": "echo begin b $$ >> marks", "after": ["a"]})
     pid, data = night.engine(here), here + "/data"
-    bench.wait_for(lambda: begun(here, "a"))
+    job = data + "/runs/a/1/check"
+    [program] = bench.wait_for(lambda: begun(here, "a"))
     try:
+        os.chmod(job, 0o500)
+        night.hold(here, "a/go")
+        bench.wait_for(lambda: not night.alive(program))
+        time.sleep(3)  # it tries several times while it cannot write
+        assert night.wrapper(here, "a", 1, "check") and not os.path.exists(job + "/exit") and status(here)[1]["a"]["state"] == "checking", (night.ours(here), night.log(here))
         os.chmod(data + "/log.jsonl", 0o400)
         os.chmod(data, 0o500)
-        night.hold(here, "a/go")
-        bench.wait_for(lambda: os.path.exists(data + "/runs/a/1/check/exit"))
+        os.chmod(job, 0o700)
+        bench.wait_for(lambda: os.path.exists(job + "/exit"))
         time.sleep(3)  # it looks several times while it cannot write
         assert night.alive(pid) and not night.log(here, "end"), open(data + "/engine.log").read()
     finally:
         os.chmod(data, 0o700)
+        os.chmod(job, 0o700)
         os.chmod(data + "/log.jsonl", 0o600)
     assert wait_end(here) == {"a": "passed", "b": "passed"} and status(here)[0]["pid"] == pid
     assert len(begun(here, "a")) == len(begun(here, "b")) == 1
