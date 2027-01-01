@@ -280,12 +280,12 @@ def check_trouble():
 
     here = bench.place()
     give(here, {"id": "a", "check": "echo begin a $$ >> marks"})
-    os.makedirs(here + "/bad")
-    with open(here + "/bad/ph", "w") as f:
+    os.makedirs(here + "/gate")
+    with open(here + "/gate/ph", "w") as f:
         f.write(f"#!/bin/sh\n[ ! -e {here}/dead ] || exit 1\nexec {bench.PH} \"$@\"\n")
     os.chmod(f.name, 0o700)
     night.hold(here, "dead")
-    path = {"PATH": here + "/bad:" + bench.env()["PATH"]}
+    path = {"PATH": here + "/gate:" + bench.env()["PATH"]}
     night.engine(here, **path)
     engine, now = status(here)
     assert "ph" in engine["problem"] and now["a"]["state"] == "waiting" and night.quiet(here) and not night.log(here, "start"), engine
