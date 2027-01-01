@@ -7,7 +7,7 @@ from night import agent, begun, do, ends, give, status, typed, wait_end
 
 def two(here):
     """An agent that waits for the file go in its folder, with a check, and a piece that waits for it."""
-    give(here, agent("a", "ignore-hup", "alone a", "mark begin a", "state working", "wait go", "mark end a", "exit", check="echo begin check $$ >> marks; sleep 0.5; test -e go"),
+    give(here, agent("a", "ignore-hup", "alone a", "mark begin a", "state working", "wait go", "mark end a", "exit", check="echo begin check $$ >> marks; while test -e stays; do sleep 0.1; done; sleep 0.5; test -e go"),
          {"id": "b", "check": "echo begin b $$ >> marks", "after": ["a"]}, tries=1)
 
 
@@ -21,10 +21,12 @@ def check_kill_wrapper():
         if n == 1:
             night.kill(night.wrapper(here, "a"))
             bench.wait_for(lambda: not night.alive(begun(here, "a")[0]))
+    night.hold(here, "a/stays")  # its check lives until we have killed it
     night.hold(here, "a/go")
     count = lambda: sum(m[1] == "check" for m in bench.marks(here + "/a/marks"))
     bench.wait_for(lambda: count() == 2)
     night.kill(night.wrapper(here, "a", 2, "check"))
+    night.release(here, "a/stays")
     assert wait_end(here) == {"a": "passed", "b": "passed"}
     assert count() == 3 and ends(here, "a") == ["cut-off", "passed"] and len(begun(here, "b")) == 1
     assert not night.overlaps(here, "a") and not bench.panes(), bench.panes()
